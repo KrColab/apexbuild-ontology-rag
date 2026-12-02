@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ApexBuild AI | Construction Ontology RAG</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <span class="brand-icon">🏗️</span>
+          <div>
+            <div class="brand-title">ApexBuild RAG</div>
+            <div class="brand-sub">OWL + PDF Assistant</div>
+          </div>
+        </div>
+        <div class="sidebar-header-actions">
+          <button id="theme-toggle" class="icon-btn" type="button" title="Toggle Dark / Light Mode" aria-label="Toggle theme">
+            ☀️
+          </button>
+          <button id="btn-close-sidebar" class="icon-btn mobile-only" type="button" title="Close menu" aria-label="Close sidebar">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="nav-list" aria-label="Main navigation">
+        <button class="nav-btn active" type="button" data-view="chat">
+          <span>💬 AI Chat Assistant</span>
+        </button>
+        <button class="nav-btn" type="button" data-view="pdfs">
+          <span>📄 PDF Documents</span>
+          <span id="badge-pdf-count" class="nav-badge">10</span>
+        </button>
+        <button class="nav-btn" type="button" data-view="ontology">
+          <span>🧬 OWL Ontology</span>
+          <span id="badge-onto-count" class="nav-badge">50</span>
+        </button>
+      </nav>
+
+      <button id="btn-new-chat" class="primary-btn" type="button">
+        ✨ New Chat Conversation
+      </button>
+
+      <div class="sidebar-scroll">
+        <!-- Model & Generation Settings -->
+        <section class="control-section">
+          <h2 class="section-title">🤖 Model &amp; Generation</h2>
+
+          <label class="toggle-row" for="toggle-compare">
+            <span>⚖️ Compare 2 Models</span>
+            <input id="toggle-compare" type="checkbox" />
+          </label>
+
+          <label class="field-label" for="select-model" id="label-model-a">Ollama Model</label>
+          <select id="select-model" class="field-input">
+            <option value="qwen2.5:7b" selected>qwen2.5:7b</option>
+            <option value="qwen2.5:3b">qwen2.5:3b</option>
+            <option value="llama3.2:3b">llama3.2:3b</option>
+          </select>
+
+          <div id="compare-model-b-wrap" class="hidden">
+            <label class="field-label" for="select-model-b">Model B (Right)</label>
+            <select id="select-model-b" class="field-input">
+              <option value="qwen2.5:7b">qwen2.5:7b</option>
+              <option value="qwen2.5:3b" selected>qwen2.5:3b</option>
+              <option value="llama3.2:3b">llama3.2:3b</option>
+            </select>
+          </div>
+
+          <div class="slider-header">
+            <label class="field-label" for="input-temperature">Temperature</label>
+            <span id="val-temperature" class="field-value">0.10</span>
+          </div>
+          <input id="input-temperature" class="field-range" type="range" min="0" max="1.2" step="0.05" value="0.1" />
+          <p class="field-hint">0.0–0.2 keeps answers strictly factual and grounded in PDFs &amp; OWL.</p>
+
+          <label class="field-label" for="select-ctx">Context Size (tokens)</label>
+          <select id="select-ctx" class="field-input">
+            <option value="2048">2,048 tokens</option>
+            <option value="4096">4,096 tokens</option>
+            <option value="8192" selected>8,192 tokens</option>
+            <option value="16384">16,384 tokens</option>
+            <option value="32768">32,768 tokens</option>
+          </select>
+        </section>
+
+        <!-- Retrieval Settings -->
+        <section class="control-section">
+          <h2 class="section-title">🔎 RAG Retrieval</h2>
+
+          <label class="toggle-row" for="toggle-ontology">
+            <span>OWL Ontology Reasoning</span>
+            <input id="toggle-ontology" type="checkbox" checked />
+          </label>
+
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="input-topk-pdf">PDF Chunks</label>
+              <input id="input-topk-pdf" class="field-input" type="number" min="1" max="10" value="5" />
+            </div>
+            <div>
+              <label class="field-label" for="input-topk-owl">OWL Axioms</label>
+              <input id="input-topk-owl" class="field-input" type="number" min="1" max="10" value="6" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Advanced Parameters -->
+        <details class="advanced-box">
+          <summary>⚙️ Advanced Parameters</summary>
+          <div class="advanced-body">
+            <div class="slider-header">
+              <label class="field-label" for="input-max-tokens">Max Output Tokens</label>
+              <span id="val-max-tokens" class="field-value">1024</span>
+            </div>
+            <input id="input-max-tokens" class="field-range" type="range" min="256" max="4096" step="128" value="1024" />
+
+            <div class="slider-header">
+              <label class="field-label" for="input-top-p">Top-P Sampling</label>
+              <span id="val-top-p" class="field-value">0.90</span>
+            </div>
+            <input id="input-top-p" class="field-range" type="range" min="0.1" max="1.0" step="0.05" value="0.9" />
+
+            <div class="slider-header">
+              <label class="field-label" for="input-threshold">Min Relevance Threshold</label>
+              <span id="val-threshold" class="field-value">0.08</span>
+            </div>
+            <input id="input-threshold" class="field-range" type="range" min="0.0" max="0.4" step="0.02" value="0.08" />
+
+            <div class="grid-2">
+              <div>
+                <label class="field-label" for="input-chunk-size">Chunk Size</label>
+                <input id="input-chunk-size" class="field-input" type="number" min="300" max="2000" step="50" value="850" />
+              </div>
+              <div>
+                <label class="field-label" for="input-chunk-overlap">Overlap</label>
+                <input id="input-chunk-overlap" class="field-input" type="number" min="0" max="800" step="25" value="150" />
+              </div>
+            </div>
+
+            <label class="field-label" for="input-system-prompt">System Prompt</label>
+            <textarea id="input-system-prompt" class="field-textarea" rows="6"></textarea>
+
+            <button id="btn-reindex" class="secondary-btn" type="button">
+              🔄 Rebuild Vector Index
+            </button>
+            <div id="reindex-status" class="reindex-status"></div>
+          </div>
+        </details>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-area">
+      <!-- Top Header -->
+      <header class="app-header">
+        <div class="header-left">
+          <button id="btn-open-sidebar" class="icon-btn mobile-only" type="button" title="Open settings" aria-label="Open sidebar">
+            ☰
+          </button>
+          <div>
+            <h1 class="app-header-title">🏗️ ApexBuild Construction Ontology RAG</h1>
+            <p id="header-subtitle" class="app-header-sub">
+              Hybrid Knowledge Graph (OWL) + Document Retrieval (10 PDFs) in English
+            </p>
+          </div>
+        </div>
+        <div class="badge-row">
+          <span id="pill-model" class="status-badge">🤖 qwen2.5:7b</span>
+          <span id="pill-temp" class="status-badge">🌡️ Temp 0.1</span>
+          <span id="pill-ctx" class="status-badge">📐 Ctx 8k</span>
+          <span id="pill-kb" class="status-badge">📚 10 PDFs · 50 OWL Classes</span>
+        </div>
+      </header>
+
+      <!-- VIEW 1: AI CHAT ASSISTANT -->
+      <section id="view-chat" class="view-panel active">
+        <div id="chat-scroll" class="chat-scroll">
+          <div id="welcome-screen" class="welcome-screen">
+            <div class="welcome-icon">🏗️</div>
+            <h2>How can I help you with the Construction Ontology today?</h2>
+            <p>
+              Ask any question in English about our OWL ontology classes, restrictions, projects,
+              materials, suppliers, employees, or heavy machinery.
+            </p>
+            <div id="starter-pills" class="starter-pills">
+              <button class="starter-pill" type="button" data-prompt="What is the difference between Electrician and Plumber in the OWL ontology, and which employees hold these roles?">
+                ⚡ Electrician vs. Plumber
+              </button>
+              <button class="starter-pill" type="button" data-prompt="Tell me everything about EuroveaTower: its ontology classes, completion year, concrete specifications, cranes, budget, and site manager.">
+                🏢 Eurovea Tower (2023)
+              </button>
+              <button class="starter-pill" type="button" data-prompt="What are the formal OWL restrictions for FamilyHouseExample (2026) and WoodenHouse, and why can't a WoodenHouse use Concrete?">
+                🏠 FamilyHouse &amp; WoodenHouse
+              </button>
+              <button class="starter-pill" type="button" data-prompt="Compare EmpireStateBuilding and EuroveaTower in terms of their ProjectPeriod classification, year, and structural materials.">
+                🏛️ Famous Projects &amp; Periods
+              </button>
+              <button class="starter-pill" type="button" data-prompt="Which approved suppliers provide Concrete, Steel, Brick, and Wood, and what are the SLA rules for delivering fresh Concrete?">
+                🚚 Suppliers &amp; Materials
+              </button>
+              <button class="starter-pill" type="button" data-prompt="Explain the four ConstructionPhase stages in the ontology and specify which roles, machines, and materials are used in each phase.">
+                🛠️ 4 Construction Phases
+              </button>
+            </div>
+          </div>
+
+          <div id="chat-messages" class="chat-messages"></div>
+        </div>
+
+        <form id="chat-form" class="chat-input-bar">
+          <textarea
+            id="chat-input"
+            rows="1"
+            placeholder="Ask in English about projects, OWL classes, materials, employees, suppliers, or machines..."
+            autocomplete="off"
+          ></textarea>
+          <div class="chat-input-actions">
+            <button id="btn-stop" class="stop-btn hidden" type="button" title="Stop generation">
+              ■ Stop
+            </button>
+            <button id="btn-send" class="send-btn" type="submit" title="Send message (Enter)">
+              Send ↑
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- VIEW 2: PDF DOCUMENTS LIBRARY -->
+      <section id="view-pdfs" class="view-panel">
+        <div class="library-scroll">
+          <div class="library-header">
+            <h2>📄 Knowledge Base: <span id="pdf-lib-count">10</span> English PDF Documents (<code>./PDF/</code>)</h2>
+            <p id="pdf-lib-summary" class="muted-text">Loading PDF index...</p>
+          </div>
+
+          <div class="toolbar-row">
+            <label class="field-label" for="pdf-select">Choose a PDF document to inspect its chunks &amp; OWL tags:</label>
+            <select id="pdf-select" class="field-input"></select>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <div class="metric-label">Pages</div>
+              <div id="metric-pdf-pages" class="metric-value">-</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Indexed Chunks</div>
+              <div id="metric-pdf-chunks" class="metric-value">-</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Characters</div>
+              <div id="metric-pdf-chars" class="metric-value">-</div>
+            </div>
+          </div>
+
+          <div id="pdf-linked-classes" class="linked-classes-bar"></div>
+          <div id="pdf-chunks-list" class="cards-stack"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: OWL ONTOLOGY EXPLORER -->
+      <section id="view-ontology" class="view-panel">
+        <div class="library-scroll">
+          <div class="library-header">
+            <h2>🧬 OWL Ontology Explorer (<code id="onto-filename">stavebna_firma_ontology.owl</code>)</h2>
+            <p class="muted-text">Browse formalized classes, transitive inheritance, restrictions, disjointness, and properties.</p>
+          </div>
+
+          <div class="filter-row">
+            <input
+              id="onto-search"
+              class="field-input"
+              type="search"
+              placeholder="🔍 Filter classes or properties (e.g., Project, Worker, Concrete, Eurovea, usesMaterial)..."
+            />
+            <select id="onto-type-select" class="field-input">
+              <option value="classes">Classes (50)</option>
+              <option value="properties">Properties (12)</option>
+            </select>
+          </div>
+
+          <div id="onto-list" class="cards-stack"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

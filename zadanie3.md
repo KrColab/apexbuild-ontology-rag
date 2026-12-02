@@ -1,6 +1,6 @@
 # Zadanie 3: Návrh a implementácia RAG systému pre ontológiu stavebnej firmy
 
-Tento dokument popisuje architektúru a kompletnú implementáciu **Ontology-Enhanced RAG (Retrieval-Augmented Generation)** systému v **anglickom jazyku**, postaveného nad OWL ontológiou stavebnej firmy (`stavebna_firma_ontology - kópia.owl`) a kolekciou **10 viacstranových doménových PDF dokumentov** v priečinku `./PDF/`, s lokálnym LLM modelom **`qwen2.5:7b`** (cez Ollama) a moderným webovým rozhraním (Streamlit UI) bežiacim na `http://localhost:8501`.
+Tento dokument popisuje návrh a kompletnú implementáciu **Hybrid Ontology-Enhanced RAG (Retrieval-Augmented Generation)** systému v **anglickom jazyku**, postaveného nad OWL ontológiou stavebnej firmy (`stavebna_firma_ontology - kópia.owl`) a kolekciou **10 viacstranových doménových PDF dokumentov** v priečinku `./PDF/`, s lokálnymi LLM modelmi cez **Ollama** (`qwen2.5:7b`, `qwen2.5:3b`, `llama3.2:3b`), oddeleným **FastAPI** backendom (`server.py`) a samostatným **HTML/CSS/JS** rozhraním bežiacim na `http://localhost:8000`.
 
 ---
 
@@ -8,8 +8,8 @@ Tento dokument popisuje architektúru a kompletnú implementáciu **Ontology-Enh
 
 Voľba anglického jazyka pre PDF dokumenty, dopyty aj odpovede prináša v tomto projekte tri zásadné výhody:
 1. **100 % zhoda s identifikátormi v OWL ontológii:** Súbor `stavebna_firma_ontology - kópia.owl` definuje všetkých **50 tried** (`ConstructionCompany`, `SiteManager`, `ResidentialProject`, `EuroveaTower`, `EmpireStateBuilding`, `Excavator`, `Concrete` atď.) a **12 vlastností** (`usesMaterial`, `usesMachine`, `worksOn`, `suppliesMaterial`, `hasSiteManager`, `belongsToProject`, `year` atď.) v angličtine. Odpadá tak chybovosť pri preklade medzi slovenčinou a URI identifikátormi v ontológii.
-2. **Presnejšie sémantické a lexikálne vyhľadávanie:** Priame prepojenie anglických odborných pojmov v PDF s názvami OWL tried umožňuje automatické ontologické značkovanie (tagging) každého úryvku textu.
-3. **Vysoká kvalita logického uvažovania (Reasoning) modelu `qwen2.5:7b`:** Model Qwen 2.5 (7B Instruct) dosahuje v angličtine vynikajúcu presnosť pri spájaní formálnych OWL pravidiel (dedičnosť, disjunktnosť, existenčné a univerzálne obmedzenia) s faktickými údajmi z PDF tabuliek.
+2. **Presnejšie sémantické a lexikálne vyhľadávanie:** Priame prepojenie anglických odborných pojmov v PDF s názvami OWL tried umožňuje presné word-boundary (`\b...\b`) ontologické značkovanie každého chunku textu.
+3. **Vysoká kvalita logického uvažovania (Reasoning) v lokálnych LLM:** Modely **Qwen 2.5 (7B / 3B)** a **Llama 3.2 (3B)** v angličtine spoľahlivo prepájajú formálne OWL axiómy (dedičnosť, disjunktnosť, existenčné a univerzálne obmedzenia) s faktickými údajmi z PDF tabuliek.
 
 ---
 
@@ -32,13 +32,17 @@ Pomocou generátora `generate_pdfs.py` bolo v priečinku `./PDF/` vytvorených *
 
 ---
 
-## 3. Použitý model a technologický stack
+## 3. Použité modely a technologický stack
 
-* **Lokálny LLM model (cez Ollama):** **`qwen2.5:7b`** (`Q4_K_M`, 7.6B parametrov, kontextové okno až 32 768 tokenov), bežiaci lokálne cez REST API na `http://localhost:11434`.
-  * *Prečo `qwen2.5:7b`:* Vyniká v presnom dodržiavaní kontextu (grounded RAG), rozumie formálnym ontologickým zápisom (`rdfs:subClassOf`, `owl:Restriction`, `owl:disjointWith`, `owl:equivalentClass`) a poskytuje rýchle streamovanie odpovedí na lokálnom hardvéri.
-* **Spracovanie OWL ontológie (`ontology_parser.py`):** Priamy RDF/XML parser a verbalizér, ktorý zo súboru `stavebna_firma_ontology - kópia.owl` extrahuje 50 tried a 12 vlastností a prevádza ich na **62 štruktúrovaných ontologických pravidiel** vrátane tranzitívnej dedičnosti nadtried a podtried.
-* **Hybridné vyhľadávanie (`rag_engine.py`):** Kombinuje viacúrovňovú kosínusovú podobnosť (slovné 1–2 gramy + znakové podslová 3–5 gramov cez `scikit-learn`) s **OWL grafovou expanziou dopytu** (rozšírenie otázky o podtriedy, nadtriedy, ekvivalentné triedy a obmedzenia z ontológie).
-* **Webové používateľské rozhranie (`app.py`):** **Streamlit** aplikácia bežiaca na `http://localhost:8501`.
+* **Lokálne LLM modely (cez Ollama na `http://localhost:11434`):**
+  * **`qwen2.5:7b`** (`4.7 GB`, predvolený hlavný model) – najpresnejšie logické uvažovanie nad OWL pravidlami a prísne citovanie zdrojov.
+  * **`qwen2.5:3b`** (`1.9 GB`) a **`llama3.2:3b`** (`2.0 GB`) – menšie, rýchle modely určené na testovanie a živé porovnanie v **Side-by-Side Compare Mode**.
+* **Spracovanie OWL ontológie (`ontology_parser.py`):** Priamy RDF/XML parser a verbalizér (`collections.deque`, deduplikácia axióm, **162** predkompilovaných regex vzorov `\b...\b`), ktorý zo súboru `stavebna_firma_ontology - kópia.owl` extrahuje **50 tried** a **12 vlastností** a prevádza ich na **62 verbalizovaných ontologických chunkov**.
+* **Dvojstupňový Hybridný Retrieval & Guardrail (`rag_engine.py`):**
+  * Riedke vektory (**Dual TF-IDF**: slovné 1–2 gramy + znakové 3–5 gramy cez `scikit-learn`) + kosínusová podobnosť + **Reciprocal Rank Fusion (`k=60`)** + **OWL grafová expanzia** + **Stage-2 keyword reranking** (skóre normalizované do `[0.0, 1.0]`).
+  * **Empty-Context Guardrail:** Prah relevancie (`min_pdf_score=0.08`, `min_owl_score=0.12`) – ak otázka mimo domény neprejde prahom, LLM sa nevolá a vráti sa `NO_CONTEXT_RESPONSE`.
+  * **XML Prompting & Token Budgeting:** Kontext izolovaný v `<owl_context>`, `<pdf_context>` a `<user_question>`, zákaz externých predtrénovaných vedomostí a ochrana limitu `num_ctx`.
+* **Backend a Webové UI (`server.py` + `frontend/`):** **FastAPI + Uvicorn** REST/SSE backend a čistý **HTML5 / CSS3 / Vanilla JS** frontend na `http://localhost:8000` (Swagger API na `/docs`).
 
 ---
 
@@ -52,48 +56,45 @@ flowchart TD
     end
 
     subgraph Indexing["Spracovanie a Indexovanie (ontology_parser.py + rag_engine.py)"]
-        ParserOWL["Extrakcia OWL hierarchie, obmedzení,\nekvivalencií a disjunktnosti"]
+        ParserOWL["Extrakcia OWL hierarchie, obmedzení,\ndisjunktnosti + 162 regex vzorov"]
         OntoChunks["62 verbalizovaných OWL axióm"]
-        ParserPDF["PyMuPDF (pymupdf)\nExtrakcia textu + Chunking (76 chunkov)"]
-        MetaTag["Automatický Ontology Tagging chunkov\n(+ expanzia nadtried)"]
-        VecIndex[("Hybridný Vektorový + Ontologický Index")]
+        ParserPDF["PyMuPDF (pymupdf)\nChunking po stranách (76 chunkov, 850/150)"]
+        MetaTag["Automatický Ontology Tagging\n(+ expanzia nadtried)"]
+        VecIndex[("Dual TF-IDF + OWL Grafový Index")]
     end
 
-    subgraph Runtime["Beh aplikácie na http://localhost:8501 (app.py)"]
+    subgraph Runtime["Beh aplikácie na http://localhost:8000 (server.py + ./frontend/)"]
         User["Používateľ (Otázka v EN)"]
-        UI["Streamlit Modern UI\n(Chat + Nastavenia + Explorer)"]
-        GraphExp["OWL Grafová Expanzia Dopytu\n(SubClasses, SuperClasses, Restrictions)"]
-        Retriever["Hybrid Retriever\n(Top-K PDF Chunks + Top-K OWL Axioms)"]
-        LLM["Ollama LLM: qwen2.5:7b\n(Streaming odpovede)"]
+        UI["HTML / CSS / JS Modern UI\n(Single & Side-by-Side Compare Mode)"]
+        Retriever["2-Stage Hybrid Retriever\n(RRF k=60 + Reranking + Guardrail)"]
+        Guard{"has_relevant_context?"}
+        Refusal["NO_CONTEXT_RESPONSE (bez LLM)"]
+        LLM["Ollama LLM: qwen2.5:7b / 3b / llama3.2:3b\n(SSE Streaming + XML Prompt)"]
     end
 
     OWL --> ParserOWL --> OntoChunks --> VecIndex
     PDFs --> ParserPDF --> MetaTag --> VecIndex
 
-    User --> UI --> GraphExp
-    ParserOWL -. "Reasoning Lookup" .-> GraphExp
-    GraphExp --> Retriever
-    VecIndex --> Retriever
-    Retriever -- "1. OWL Axiómy\n2. Úryvky z PDF" --> LLM
-    LLM -- "Streamovaná odpoveď + Citácie" --> UI
+    User --> UI --> Retriever
+    VecIndex --> Retriever --> Guard
+    Guard -- "Nie" --> Refusal --> UI
+    Guard -- "Áno" --> LLM --> UI
 ```
 
 ---
 
-## 5. Funkcie webového rozhrania (`http://localhost:8501`)
+## 5. Funkcie webového rozhrania (`http://localhost:8000`)
 
-Webové UI v súbore `app.py` ponúka:
+Hlavná webová aplikácia (`server.py` + `frontend/`) ponúka:
 1. **Ľavý panel nastavení (Sidebar):**
-   * Výber modelu zo živého Ollama servera (predvolene **`qwen2.5:7b`**).
-   * **Temperature** (`0.0 – 1.5`, predvolene `0.2` pre prísne faktické odpovede).
-   * **Context Window Size (`num_ctx`)** (`2048` až `32768` tokenov, predvolene `8192`).
-   * **Max Tokens (`num_predict`)** a **Top-P (`top_p`)**.
-   * **Hybrid Retrieval nastavenia:** prepínač *Enable OWL Ontology Graph Expansion*, posuvníky pre *Top-K PDF Chunks* (`1 – 10`, predvolene `5`) a *Top-K OWL Axioms* (`1 – 10`, predvolene `6`).
-   * Nastavenie veľkosti chunkov (`Chunk Size`, `Chunk Overlap`), úprava **System Promptu** a tlačidlá **🔄 Re-index Data** a **🗑️ Clear Chat**.
-2. **Tri hlavné karty (Tabs):**
-   * **💬 Chat Assistant (EN):** Interaktívny chat s 5 rýchlymi ukážkovými otázkami na jedno kliknutie. Pod každou odpoveďou sa nachádza rozbaľovací box **🔍 Retrieved Knowledge Context**, ktorý zobrazuje nájdené OWL entity, aktívne odvodenia z ontológie, presné úryvky z PDF (vrátane strany a skóre) a použité OWL axiómy.
-   * **🧬 OWL Ontology Explorer:** Interaktívny prehliadač všetkých 50 tried a 12 vlastností z `.owl` súboru s okamžitým filtrovaním.
-   * **📄 PDF Documents Library:** Prehľadová tabuľka všetkých 10 PDF dokumentov a čítačka jednotlivých zaindexovaných chunkov s ich ontologickými značkami.
+   * Prepínač **⚖️ Compare 2 Models** a výber modelov zo živého Ollama servera (`qwen2.5:7b`, `qwen2.5:3b`, `llama3.2:3b`).
+   * **Temperature** (`0.0 – 1.2`, predvolene `0.1`), **Context Size (`num_ctx`)** (`2048 – 32768`, predvolene `8192`), prepínač *OWL Ontology Reasoning*, počty **PDF Chunks** (`5`) a **OWL Axioms** (`6`).
+   * **⚙️ Advanced Parameters:** `Max Output Tokens` (`1024`), `Top-P` (`0.9`), `Min Relevance Threshold` (`0.08`), `Chunk Size` (`850`), `Chunk Overlap` (`150`), úprava **System Promptu** a **🔄 Rebuild Vector Index**.
+   * Prepínač **Dark / Light Mode** a tlačidlo **✨ New Chat Conversation**.
+2. **Tri hlavné pohľady (Views):**
+   * **💬 AI Chat Assistant:** Streamovanie odpovedí cez SSE, 6 ukážkových otázok na jedno kliknutie, tlačidlo **Stop**, podpora **Side-by-Side Compare Mode** (porovnanie 2 modelov nad identickým kontextom vrátane času, `~tok/s` a kontroly PDF/OWL citácií) a rozbaľovací panel **📚 View Sources & Ontology Context** (*PDF Sources*, *OWL Ontology Rules*, *Reasoning Path*).
+   * **📄 PDF Documents:** Prehľad všetkých 10 PDF dokumentov a čítačka zaindexovaných chunkov s ontologickými značkami.
+   * **🧬 OWL Ontology:** Interaktívny prehliadač všetkých 50 tried a 12 vlastností s okamžitým filtrovaním.
 
 ---
 
@@ -103,32 +104,35 @@ Webové UI v súbore `app.py` ponúka:
 RAG/
 ├── PDF/                                         # 10 vygenerovaných viacstranových PDF dokumentov (v EN)
 │   ├── 01_company_profile_and_organization.pdf
-│   ├── 02_employee_roles_and_safety_manual.pdf
-│   ├── 03_residential_projects_catalog.pdf
-│   ├── 04_eurovea_tower_and_apartments.pdf
-│   ├── 05_commercial_and_office_buildings.pdf
-│   ├── 06_industrial_and_reconstruction_projects.pdf
-│   ├── 07_construction_materials_specification.pdf
-│   ├── 08_suppliers_and_procurement_policy.pdf
-│   ├── 09_heavy_machinery_fleet_and_operations.pdf
+│   ├── ...
 │   └── 10_construction_phases_and_workflows.pdf
+├── frontend/                                    # Samostatný HTML/CSS/JS frontend (100 % offline)
+│   ├── index.html                               # Rozhranie chatu, Compare Mode, PDF & OWL prehliadač
+│   ├── styles.css                               # Responzívny dizajn (Dark/Light téma)
+│   └── app.js                                   # SSE klient, bezpečný Markdown renderer, stav UI
 ├── stavebna_firma_ontology - kópia.owl          # Zdrojová OWL ontológia stavebnej firmy
+├── server.py                                    # FastAPI backend + SSE streaming (localhost:8000)
+├── rag_engine.py                                # Hybridný RAG engine (TF-IDF, RRF, reranking, guardrail)
+├── ontology_parser.py                           # RDF/XML parser, verbalizér a regex detektor
 ├── generate_pdfs.py                             # Skript na generovanie 10 PDF dokumentov (PyMuPDF Story)
-├── ontology_parser.py                           # RDF/XML parser a verbalizér OWL ontológie
-├── rag_engine.py                                # Hybridný RAG engine + komunikácia s Ollama API
-├── app.py                                       # Streamlit Web UI aplikácia (localhost:8501)
 ├── requirements.txt                             # Zoznam závislostí
-└── zadanie3.md                                  # Dokumentácia návrhu a implementácie
+├── basics.md                                    # Stručný technický ťahák k RAG systému
+├── questions.md                                 # 10 overených testovacích otázok (vrátane guardraila)
+├── start.md                                     # Návod na spustenie, zastavenie a riešenie portov
+├── README.md                                    # Dokumentácia projektu pre GitHub
+└── zadanie3.md                                  # Tento dokument s návrhom a implementáciou
 ```
 
 ### Postup spustenia:
 ```bash
-# 1. Uistite sa, že beží Ollama a máte stiahnutý model qwen2.5:7b
+# 1. Stiahnutie lokálnych modelov v Ollame
 ollama pull qwen2.5:7b
+ollama pull qwen2.5:3b
+ollama pull llama3.2:3b
 
-# 2. (Voliteľné) Prekreslenie / opätovné vygenerovanie 10 PDF dokumentov v ./PDF/
+# 2. (Voliteľné) Opätovné vygenerovanie 10 PDF dokumentov v ./PDF/
 python3 generate_pdfs.py
 
-# 3. Spustenie webového rozhrania na http://localhost:8501
-streamlit run app.py
+# 3. Spustenie hlavného webového rozhrania na http://localhost:8000
+uvicorn server:app --reload --port 8000
 ```
