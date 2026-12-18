@@ -273,17 +273,17 @@ The standalone frontend ([`frontend/index.html`](frontend/index.html)) provides 
 
 ```text
 ┌──────────────────────────┬─────────────────────────────────────────────────────────┐
-│ 🏗️ ApexBuild RAG        │  [🤖 qwen2.5:7b] [🌡️ Temp 0.10] [📐 Ctx 8k] [📚 10 PDFs] │
-│ ──────────────────────── ├─────────────────────────────────────────────────────────┤
-│ • 💬 AI Chat Assistant   │                                                         │
-│ • 📄 PDF Documents (10)  │   Streaming Ontology-Grounded Response (SSE)            │
-│ • 🧬 OWL Ontology (50)   │   ┌─────────────────────────────────────────────────┐   │
-│                          │   │ 📚 View Sources & Ontology Context              │   │
-│ ⚖️ Compare 2 Models [ ]  │   │ [PDF Sources] [OWL Ontology Rules] [Reasoning]  │   │
+│ ApexBuild RAG            │ [Model: qwen2.5:7b] [Temp: 0.10] [Ctx: 8k] [10 PDFs]    │
+├──────────────────────────┼─────────────────────────────────────────────────────────┤
+│ * AI Chat Assistant      │                                                         │
+│ * PDF Documents (10)     │   Streaming Ontology-Grounded Response (SSE)            │
+│ * OWL Ontology (50)      │   ┌─────────────────────────────────────────────────┐   │
+│                          │   │ View Sources & Ontology Context                 │   │
+│ [ ] Compare 2 Models     │   │ [PDF Sources] [OWL Ontology Rules] [Reasoning]  │   │
 │ Temperature: 0.10        │   └─────────────────────────────────────────────────┘   │
 │ Top-K PDF: 5 | OWL: 6    │                                                         │
-│ Threshold: 0.08          │   ⚖️ Side-by-Side Compare Mode: Model A vs. Model B      │
-│ 🔄 Rebuild Vector Index  │   (Shared retrieval context, tok/s & citation badges)   │
+│ Threshold: 0.08          │   Side-by-Side Compare Mode: Model A vs. Model B        │
+│ [ Rebuild Vector Index ] │   (Shared retrieval context, tok/s & citation badges)   │
 └──────────────────────────┴─────────────────────────────────────────────────────────┘
 ```
 
