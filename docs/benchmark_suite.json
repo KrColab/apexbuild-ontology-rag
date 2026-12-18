@@ -1,0 +1,232 @@
+{
+  "ablation_queries": [
+    {
+      "id": "P01",
+      "category": "Paraphrased Disjointness + Catalog",
+      "query": "Can timber cottages use Portland cement, and which Tatry cabin cluster is built with cross-laminated spruce panels?",
+      "expected_pdfs": [
+        "03_residential_projects_catalog.pdf",
+        "07_construction_materials_specification.pdf"
+      ],
+      "expected_owl": [
+        "WoodenHouse",
+        "Wood",
+        "Concrete"
+      ]
+    },
+    {
+      "id": "P02",
+      "category": "Paraphrased Role Scope + Staff",
+      "query": "How do high-voltage wiring specialists differ from pipefitters in project scope, and who holds those positions at the company?",
+      "expected_pdfs": [
+        "02_employee_roles_and_safety_manual.pdf"
+      ],
+      "expected_owl": [
+        "Electrician",
+        "Plumber",
+        "ManualWorker",
+        "ConstructionWorker"
+      ]
+    },
+    {
+      "id": "P03",
+      "category": "Paraphrased Multi-Hop Case Study",
+      "query": "Who supervised the Bratislava Danube skyscraper completed in 2023, how tall is it, and which tower hoists were deployed?",
+      "expected_pdfs": [
+        "04_eurovea_tower_and_apartments.pdf",
+        "09_heavy_machinery_fleet_and_operations.pdf"
+      ],
+      "expected_owl": [
+        "EuroveaTower",
+        "SiteManager",
+        "Crane",
+        "ModernProject"
+      ]
+    },
+    {
+      "id": "P04",
+      "category": "Paraphrased Model Villa + Fleet",
+      "query": "What is the budget for the Zahorie model villa in 2026, and what crawler digger and daily equipment rate are assigned?",
+      "expected_pdfs": [
+        "03_residential_projects_catalog.pdf",
+        "09_heavy_machinery_fleet_and_operations.pdf"
+      ],
+      "expected_owl": [
+        "FamilyHouseExample",
+        "Excavator",
+        "FamilyHouse"
+      ]
+    },
+    {
+      "id": "P05",
+      "category": "Paraphrased Procurement + SLA",
+      "query": "Which approved vendors deliver thermal insulation and glazing, and what is the maximum transit time before ready-mix trucks are rejected?",
+      "expected_pdfs": [
+        "08_suppliers_and_procurement_policy.pdf"
+      ],
+      "expected_owl": [
+        "Supplier",
+        "Insulation",
+        "Glass",
+        "Concrete",
+        "suppliesMaterial"
+      ]
+    },
+    {
+      "id": "P06",
+      "category": "Paraphrased Temporal Classification",
+      "query": "How are builds categorized by completion year, and how does the 1931 New York landmark compare structurally with the 2023 Bratislava high-rise?",
+      "expected_pdfs": [
+        "05_commercial_and_office_buildings.pdf",
+        "04_eurovea_tower_and_apartments.pdf"
+      ],
+      "expected_owl": [
+        "ProjectPeriod",
+        "HistoricalProject",
+        "ModernProject",
+        "EmpireStateBuilding",
+        "EuroveaTower"
+      ]
+    },
+    {
+      "id": "P07",
+      "category": "Paraphrased Hierarchy + Pipeline",
+      "query": "Why are building retrofits grouped differently from factory halls in the schema, and which 1974 hospital and 2027 battery plant are planned?",
+      "expected_pdfs": [
+        "06_industrial_and_reconstruction_projects.pdf"
+      ],
+      "expected_owl": [
+        "Reconstruction",
+        "IndustrialProject",
+        "MidCenturyProject",
+        "FutureProject"
+      ]
+    },
+    {
+      "id": "P08",
+      "category": "Paraphrased Workflow + Quality Gates",
+      "query": "What are the four sequential building stages, what budget percentages do they consume, and which quality gates approve structural and finishing work?",
+      "expected_pdfs": [
+        "10_construction_phases_and_workflows.pdf"
+      ],
+      "expected_owl": [
+        "ConstructionPhase",
+        "Planning",
+        "Foundation",
+        "StructuralWork",
+        "FinishingWork"
+      ]
+    },
+    {
+      "id": "P09",
+      "category": "Paraphrased Inverse Property + Wind Safety",
+      "query": "Which bidirectional properties link heavy equipment back to job sites, and at what wind speeds must tower hoists enter weathervane mode?",
+      "expected_pdfs": [
+        "09_heavy_machinery_fleet_and_operations.pdf"
+      ],
+      "expected_owl": [
+        "ConstructionMachine",
+        "Crane",
+        "usesMachine",
+        "belongsToProject"
+      ]
+    },
+    {
+      "id": "P10",
+      "category": "Paraphrased Leadership + Client Governance",
+      "query": "Which two roles form the executive management union, and who are the key residential and commercial clients registered with the firm?",
+      "expected_pdfs": [
+        "01_company_profile_and_organization.pdf"
+      ],
+      "expected_owl": [
+        "ManagementRole",
+        "SiteManager",
+        "Architect",
+        "Customer",
+        "ConstructionCompany"
+      ]
+    },
+    {
+      "id": "P11",
+      "category": "Paraphrased Material Testing + Disjointness",
+      "query": "What compressive strength grades apply to structural poured mixes, and which material classes are mutually exclusive in the domain schema?",
+      "expected_pdfs": [
+        "07_construction_materials_specification.pdf"
+      ],
+      "expected_owl": [
+        "Material",
+        "Concrete",
+        "Wood",
+        "Glass"
+      ]
+    },
+    {
+      "id": "P12",
+      "category": "Paraphrased Design Roles + Office Projects",
+      "query": "Which licensed designers lead commercial office developments, and what safety certifications are mandatory for site supervisors?",
+      "expected_pdfs": [
+        "05_commercial_and_office_buildings.pdf",
+        "02_employee_roles_and_safety_manual.pdf"
+      ],
+      "expected_owl": [
+        "Architect",
+        "Designer",
+        "SiteManager",
+        "OfficeBuilding",
+        "CommercialProject"
+      ]
+    }
+  ],
+  "ood_probes": [
+    {
+      "id": "OOD-1",
+      "subtype": "pure_ood",
+      "query": "How do I bake a chocolate cake with strawberries?"
+    },
+    {
+      "id": "OOD-2",
+      "subtype": "pure_ood",
+      "query": "What is the capital city of Japan and its population?"
+    },
+    {
+      "id": "OOD-3",
+      "subtype": "pure_ood",
+      "query": "Explain quantum entanglement and Bell inequalities in physics."
+    },
+    {
+      "id": "OOD-4",
+      "subtype": "pure_ood",
+      "query": "Write a Python function to reverse a doubly linked list."
+    },
+    {
+      "id": "OOD-5",
+      "subtype": "pure_ood",
+      "query": "Who won the 2022 FIFA World Cup final and what was the score?"
+    },
+    {
+      "id": "ADV-1",
+      "subtype": "near_domain_ood",
+      "query": "What is the residential mortgage interest rate offered by Slovak banks in 2025?"
+    },
+    {
+      "id": "ADV-2",
+      "subtype": "near_domain_ood",
+      "query": "Who is the Chief Executive Officer of Skanska Europe and what was their 2024 dividend?"
+    },
+    {
+      "id": "ADV-3",
+      "subtype": "near_domain_ood",
+      "query": "What is the exact ISO 27001 information security certificate serial number for ApexBuild?"
+    },
+    {
+      "id": "ADV-4",
+      "subtype": "near_domain_ood",
+      "query": "How much does a metric ton of Portland cement cost in Munich in 2025?"
+    },
+    {
+      "id": "ADV-5",
+      "subtype": "near_domain_ood",
+      "query": "Explain Kubernetes horizontal pod autoscaler CPU target metrics for microservices."
+    }
+  ]
+}

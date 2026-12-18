@@ -14,17 +14,17 @@ An on-premise **Hybrid Ontology-Enhanced Retrieval-Augmented Generation (RAG)** 
 
 ## Table of Contents
 
-- [Project Overview](#-project-overview)
-- [Why Hybrid Ontology-RAG?](#-why-hybrid-ontology-rag)
-- [System Architecture](#-system-architecture)
-- [Retrieval & Guardrail Benchmark](#-retrieval--guardrail-benchmark)
-- [Security & Privacy Design](#-security--privacy-design)
-- [Knowledge Base Overview (`./PDF/`)](#-knowledge-base-overview-pdf)
-- [Repository Structure](#-repository-structure)
-- [Quick Start (Docker & Local)](#-quick-start-docker--local)
-- [Testing, Linting & Evaluation](#-testing-linting--evaluation)
-- [Web UI Overview](#-web-ui-overview)
-- [License](#-license)
+- [Project Overview](#project-overview)
+- [Why Hybrid Ontology-RAG?](#why-hybrid-ontology-rag)
+- [System Architecture](#system-architecture)
+- [Retrieval, Ablation & Guardrail Benchmark](#retrieval-ablation--guardrail-benchmark)
+- [Security & Privacy Design](#security--privacy-design)
+- [Knowledge Base Overview (`./PDF/`)](#knowledge-base-overview-pdf)
+- [Repository Structure](#repository-structure)
+- [Quick Start (Docker & Local)](#quick-start-docker--local)
+- [Testing, Linting & Evaluation](#testing-linting--evaluation)
+- [Web UI Overview](#web-ui-overview)
+- [License](#license)
 
 ---
 
@@ -97,40 +97,36 @@ flowchart TD
 
 ---
 
-## Retrieval & Guardrail Benchmark
+## Retrieval, Ablation & Guardrail Benchmark
 
-The offline evaluation harness ([`scripts/evaluate_retrieval.py`](scripts/evaluate_retrieval.py)) benchmarks `HybridOntologyRAG` without requiring a running LLM server against the 9 in-domain multi-hop questions and out-of-domain guardrail test in [`docs/evaluation_questions.md`](docs/evaluation_questions.md), plus 4 supplementary out-of-domain (OOD) probes:
+The offline evaluation harness ([`scripts/evaluate_retrieval.py`](scripts/evaluate_retrieval.py)) benchmarks `HybridOntologyRAG` without requiring a running Ollama server across three distinct tracks—separating deterministic smoke checks from harder paraphrased multi-hop ablation and adversarial guardrail testing:
 
-| Metric | Measured Result | Scope |
-|---|---|---|
-| **Index Build Time** | `420.2 ms` | 62 OWL axioms + 76 PDF chunks across 10 files |
-| **PDF Retrieval Hit Rate** | `9 / 9` (`100.0%`) | Top-5 PDF chunks (`min_pdf_score = 0.08`) |
-| **OWL Retrieval Hit Rate** | `9 / 9` (`100.0%`) | Top-6 OWL axioms (`min_owl_score = 0.12`) |
-| **Combined Retrieval Hit Rate** | `9 / 9` (`100.0%`) | Both expected PDF and OWL sources retrieved |
-| **Out-of-Domain Guardrail Accuracy** | `5 / 5` (`100.0%`) | Deterministic `NO_CONTEXT_RESPONSE` without LLM call |
-| **Mean Retrieval Latency** | `4.46 ms` (`p95: 5.35 ms`) | 14 benchmark queries (`Q1–Q10` + `OOD-2..OOD-5`) |
+### 1. Regression & Smoke Suite ([`docs/evaluation_questions.md`](docs/evaluation_questions.md))
+Verifies the 9 documented in-domain queries (`Q1–Q9`) and 1 out-of-domain guardrail check (`Q10`) over the synthetic 10-document corpus (`62` OWL axioms, `76` PDF chunks; index build time `415.3 ms`):
+- **PDF Hit@5:** `9 / 9` (`100.0%`) · **OWL Hit@6:** `9 / 9` (`100.0%`) · **OOD Guardrail:** `1 / 1` (`100.0%`)
 
-<details>
-<summary>Per-query breakdown from <code>python3 scripts/evaluate_retrieval.py</code></summary>
+### 2. Paraphrased & Multi-Hop Ablation (`OWL OFF` vs. `OWL ON`)
+Evaluates 12 natural-language paraphrased queries from [`docs/benchmark_suite.json`](docs/benchmark_suite.json) where **exact CamelCase OWL identifiers are omitted** (e.g., *"timber cottages"* / *"Portland cement"* instead of `WoodenHouse` / `Concrete`, *"pipefitters"* instead of `Plumber`):
 
-| ID | Type | PDF Hit | OWL Hit | Guardrail | Latency |
-|---|---|---|---|---|---|
-| `Q1` | In-Domain | `1/1` | `3/7` | `PASS (ctx)` | `5.91 ms` |
-| `Q2` | In-Domain | `2/2` | `3/5` | `PASS (ctx)` | `4.86 ms` |
-| `Q3` | In-Domain | `1/3` | `5/9` | `PASS (ctx)` | `4.84 ms` |
-| `Q4` | In-Domain | `2/3` | `3/9` | `PASS (ctx)` | `5.12 ms` |
-| `Q5` | In-Domain | `2/2` | `3/7` | `PASS (ctx)` | `4.86 ms` |
-| `Q6` | In-Domain | `1/1` | `5/7` | `PASS (ctx)` | `4.63 ms` |
-| `Q7` | In-Domain | `1/1` | `5/10` | `PASS (ctx)` | `4.57 ms` |
-| `Q8` | In-Domain | `1/1` | `5/8` | `PASS (ctx)` | `5.35 ms` |
-| `Q9` | In-Domain | `1/1` | `6/7` | `PASS (ctx)` | `4.70 ms` |
-| `Q10` | OOD Probe | `-` | `-` | `PASS (OOD)` | `3.33 ms` |
-| `OOD-2` | OOD Probe | `-` | `-` | `PASS (OOD)` | `3.77 ms` |
-| `OOD-3` | OOD Probe | `-` | `-` | `PASS (OOD)` | `3.55 ms` |
-| `OOD-4` | OOD Probe | `-` | `-` | `PASS (OOD)` | `3.47 ms` |
-| `OOD-5` | OOD Probe | `-` | `-` | `PASS (OOD)` | `3.49 ms` |
+| Metric | Baseline (`OWL OFF`) | Hybrid (`OWL ON`) | Delta |
+|---|---:|---:|---:|
+| **PDF Hit@5** | `91.7%` | `100.0%` | **+8.3%** |
+| **PDF MRR@5** | `0.819` | `0.917` | **+0.097** |
+| **Multi-Hop PDF Recall@5** | `87.5%` | `95.8%` | **+8.3%** |
+| **OWL Entity Recall@6** | `8.8%` | `51.0%` | **+42.2%** |
+| **Mean Retrieval Latency** | `4.3 ms` | `4.3 ms` | **`-0.0 ms`** |
 
-</details>
+### 3. Guardrail Evaluation (Pure OOD vs. Near-Domain Adversarial)
+Evaluates 5 pure off-topic queries (`OOD-1..OOD-5`) alongside 5 near-domain unanswerable probes (`ADV-1..ADV-5`, e.g., Slovak mortgage rates, Skanska CEO dividend, ApexBuild ISO 27001 serial number):
+
+| Probe Category | Abstention Rate | Latency (Mean / p95 across 20 queries) |
+|---|---:|---:|
+| **Pure Out-of-Domain (`OOD-1..5`)** | `5 / 5` (`100.0%`) | `4.37 ms` / `5.41 ms` |
+| **Near-Domain Adversarial (`ADV-1..5`)** | `1 / 5` (`20.0%`) | — |
+| **Combined Guardrail Accuracy** | `6 / 10` (`60.0%`) | — |
+
+> [!NOTE]
+> **Honest Scope & Architectural Trade-Off:** Because the corpus is a small synthetic domain (76 chunks) and Track 1 queries use explicit domain terms, `100%` on Track 1 is strictly a regression check—not a claim of general ML accuracy. Track 2 demonstrates the measurable ranking and multi-hop recall lift from OWL graph expansion (`+0.097` MRR, `+42.2%` OWL recall) at negligible latency cost. Track 3 highlights a well-known RAG boundary: lexical/graph retrieval thresholds cleanly reject off-topic queries (`5/5`), whereas near-domain unanswerable queries (`ADV-1..4`) share vocabulary (`"ApexBuild"`, `"residential"`, `"2025"`) and therefore rely on the **second defense layer** (strict XML system-prompt grounding requiring explicit citations or refusal) rather than retrieval thresholding alone. Adding a cross-encoder / NLI abstention verifier is a natural next step for high-stakes deployments.
 
 ---
 
@@ -173,6 +169,7 @@ All 10 technical PDFs are generated deterministically by [`scripts/generate_pdfs
 ├── .github/workflows/ci.yml       # GitHub Actions CI (ruff check + pytest)
 ├── PDF/                           # 10 domain-aligned technical PDFs (23 pages)
 ├── docs/
+│   ├── benchmark_suite.json       # Paraphrased ablation & adversarial OOD probes
 │   └── evaluation_questions.md    # 10 documented evaluation & guardrail scenarios
 ├── frontend/
 │   ├── index.html                 # Single-page Chat, Compare, PDF & OWL UI
