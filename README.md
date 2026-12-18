@@ -1,87 +1,89 @@
 # 🏗️ ApexBuild — Hybrid Ontology-Enhanced RAG System
 
+[![CI](https://github.com/KrColab/apexbuild-ontology-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/KrColab/apexbuild-ontology-rag/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688.svg?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![Frontend](https://img.shields.io/badge/Frontend-HTML5%20%2F%20CSS3%20%2F%20JS-F7DF1E.svg)](./frontend/index.html)
-[![Ollama](https://img.shields.io/badge/Ollama-qwen2.5%3A7b%20%7C%203b%20%7C%20llama3.2%3A3b-black.svg?logo=ollama&logoColor=white)](https://ollama.ai/)
-[![OWL](https://img.shields.io/badge/Ontology-OWL%20%2F%20RDF-green.svg)](https://www.w3.org/OWL/)
-[![License](https://img.shields.io/badge/License-Academic-lightgrey.svg)]()
+[![Ollama](https://img.shields.io/badge/Ollama-Local%20LLM-black.svg?logo=ollama&logoColor=white)](https://ollama.ai/)
+[![OWL](https://img.shields.io/badge/Ontology-OWL%202%20%2F%20RDF-green.svg)](https://www.w3.org/OWL/)
+[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED.svg?logo=docker&logoColor=white)](Dockerfile)
 
-> Lokálny **Hybrid Ontology-Enhanced RAG (Retrieval-Augmented Generation)** systém v anglickom jazyku, ktorý prepája formálnu **OWL ontológiu stavebnej firmy** (50 tried, 12 vlastností) s kolekciou **10 viacstranových technických PDF dokumentov**, oddeleným **FastAPI + HTML/CSS/JS** rozhraním (s **Side-by-Side porovnaním 2 modelov**) a lokálnymi LLM modelmi cez **Ollama** (`qwen2.5:7b`, `qwen2.5:3b`, `llama3.2:3b`).
-
----
-
-## 📖 Obsah
-
-- [Prehľad projektu](#-prehľad-projektu)
-- [Prečo Hybrid Ontology-RAG?](#-prečo-hybrid-ontology-rag)
-- [Architektúra systému](#-architektúra-systému)
-- [Ako to celé funguje (Pipeline krok za krokom)](#-ako-to-celé-funguje-pipeline-krok-za-krokom)
-- [Prehľad 10 PDF dokumentov v `./PDF/`](#-prehľad-10-pdf-dokumentov-v-pdf)
-- [Použité technológie a modely](#-použité-technológie-a-modely)
-- [Štruktúra repozitára](#-štruktúra-repozitára)
-- [Inštalácia a spustenie](#-inštalácia-a-spustenie)
-- [Používateľské rozhranie (Web UI)](#-používateľské-rozhranie-web-ui)
-- [Ukážkové dopyty a testovanie](#-ukážkové-dopyty-a-testovanie)
+An on-premise **Hybrid Ontology-Enhanced Retrieval-Augmented Generation (RAG)** platform combining a formal **OWL 2 construction domain ontology** (50 classes, 12 properties) with **10 multi-page technical PDF documents**, a hardened **FastAPI + SSE** backend, a dependency-free **HTML5 / CSS3 / Vanilla JS** interface (with side-by-side model benchmarking), and local LLM inference via **Ollama** (`qwen2.5:7b`, `qwen2.5:3b`, `llama3.2:3b`).
 
 ---
 
-## 💡 Prehľad projektu
+## Table of Contents
 
-Tradičné RAG systémy indexujú iba voľný text z dokumentov. Pri otázkach vyžadujúcich formálne logické uvažovanie nad hierarchiou, obmedzeniami alebo zákazmi (napr. *„Prečo drevodom nemôže použiť betón?“* alebo *„Aký je rozdiel medzi elektrikárom a inštalatérom?“*) klasický vektorový RAG často zlyháva alebo halucinuje, pretože nepozná štruktúrovanú schému domény.
-
-Tento projekt implementuje **Hybrid Ontology-RAG**, ktorý spája:
-1. **Formálnu OWL ontológiu stavebnej firmy** (`stavebna_firma_ontology - kópia.owl`) – **50 tried**, **12 vlastností**, tranzitívnu dedičnosť (`rdfs:subClassOf`), obmedzenia (`owl:Restriction`), disjunktnosť (`owl:disjointWith`), inverzné vlastnosti (`owl:inverseOf`) a ekvivalentné triedy (`owl:equivalentClass`).
-2. **Kolekciu 10 technických PDF dokumentov** (`./PDF/`) – **23 strán** detailných špecifikácií, rozpočtov, personálnych matíc, strojového parku, dodávateľských SLA a fáz výstavby.
-3. **Lokálne LLM modely cez Ollama (`qwen2.5:7b`, `qwen2.5:3b`, `llama3.2:3b`)** – 100 % privátne, offline generovanie odpovedí s podporou **Side-by-Side porovnania 2 modelov**, citáciou presných zdrojov a viacvrstvovým guardrailom proti halucináciám.
+- [Project Overview](#-project-overview)
+- [Why Hybrid Ontology-RAG?](#-why-hybrid-ontology-rag)
+- [System Architecture](#-system-architecture)
+- [Retrieval & Guardrail Benchmark](#-retrieval--guardrail-benchmark)
+- [Security & Privacy Design](#-security--privacy-design)
+- [Knowledge Base Overview (`./PDF/`)](#-knowledge-base-overview-pdf)
+- [Repository Structure](#-repository-structure)
+- [Quick Start (Docker & Local)](#-quick-start-docker--local)
+- [Testing, Linting & Evaluation](#-testing-linting--evaluation)
+- [Web UI Overview](#-web-ui-overview)
+- [License](#-license)
 
 ---
 
-## 🧠 Prečo Hybrid Ontology-RAG?
+## Project Overview
 
-```
+Standard vector-only RAG pipelines index unstructured text chunks and rely purely on lexical or embedding similarity. When queries require formal logical reasoning—such as class inheritance, universal restrictions, or disjointness constraints (e.g., *"Why can a `WoodenHouse` not use `Concrete`?"* or *"What is the formal difference between `Electrician` and `Plumber`?"*)—pure vector search often retrieves incomplete context or hallucinates.
+
+**ApexBuild Ontology-RAG** bridges symbolic knowledge representation and statistical retrieval:
+1. **Formal OWL Ontology ([`ontology/construction_company.owl`](ontology/construction_company.owl)):** 50 classes and 12 object/datatype properties with transitive `rdfs:subClassOf` hierarchies, existential/universal `owl:Restriction` axioms, `owl:disjointWith` constraints, `owl:inverseOf` properties, and `owl:equivalentClass` definitions.
+2. **10 Technical PDF Documents ([`PDF/`](PDF/)):** 23 pages of specifications, budgets, personnel matrices, heavy machinery registries, supplier SLAs, and construction phase workflows.
+3. **Private Local Inference (Ollama):** Zero-cloud, air-gap-compatible generation via local Ollama endpoints (`qwen2.5:7b`, `qwen2.5:3b`, `llama3.2:3b`) with side-by-side model comparison, source citations, and deterministic out-of-domain refusal.
+
+---
+
+## Why Hybrid Ontology-RAG?
+
+```text
 ┌────────────────────────────────────────┐      ┌────────────────────────────────────────┐
-│          Klasický Vektorový RAG        │      │       Náš Hybrid Ontology-RAG          │
+│        Standard Vector-Only RAG        │      │      ApexBuild Hybrid Ontology-RAG     │
 ├────────────────────────────────────────┤      ├────────────────────────────────────────┤
-│ • Vyhľadáva iba textovú podobnosť      │      │ • Spája Dual TF-IDF, RRF a OWL graf    │
-│ • Nerozumie logickým zákazom (Disjoint)│      │ • Pozná disjunktnosť (Wood vs Concrete)│
-│ • Nerozumie hierarchii podtried        │      │ • Automaticky expanduje nadtriedy      │
-│ • Ignoruje formálne obmedzenia (Axioms)│      │ • Verbalizuje OWL axiómy priamo pre LLM│
-│ • Halucinuje pri out-of-domain otázkach│      │ • Empty-Context Guardrail + XML prompt │
+│ • Matches surface text similarity only │      │ • Dual TF-IDF + RRF + OWL graph fusion │
+│ • Blind to disjointness constraints    │      │ • Enforces disjoint axioms (Wood/Conc.)│
+│ • Misses transitive class inheritance  │      │ • Expands queries across OWL ancestors │
+│ • Ignores formal property restrictions │      │ • Materializes OWL axioms into context │
+│ • Prone to out-of-domain hallucination │      │ • Empty-Context Guardrail + XML escape │
 └────────────────────────────────────────┘      └────────────────────────────────────────┘
 ```
 
 ---
 
-## 🏛️ Architektúra systému
+## System Architecture
 
 ```mermaid
 flowchart TD
-    subgraph DataSources["1. Dátové zdroje"]
-        OWL["OWL Ontológia\n(stavebna_firma_ontology - kópia.owl)\n50 Tried · 12 Vlastností"]
-        PDFs["Priečinok ./PDF/\n10 Technických PDF\n(23 strán textu a tabuliek)"]
+    subgraph DataSources["1. Knowledge Sources"]
+        OWL["OWL Ontology\n(ontology/construction_company.owl)\n50 Classes · 12 Properties"]
+        PDFs["Technical Corpus (./PDF/)\n10 Multi-Page PDFs\n(23 Pages, Tables & Specs)"]
     end
 
-    subgraph Indexing["2. Spracovanie a indexovanie (ontology_parser.py + rag_engine.py)"]
-        Parser["RDF/XML Parser & Verbalizér\n62 OWL axióm · 162 regex vzorov \\b...\\b"]
-        Chunker["PDF Chunking (pymupdf)\n76 chunkov (850 znakov, 150 overlap)"]
-        Tagging["Ontologické značkovanie (Tagging)\n+ tranzitívna expanzia tried"]
-        VecStore[("Dual TF-IDF + Grafový Index\nSlovné 1-2 gramy + Znakové 3-5 gramy")]
+    subgraph Indexing["2. Ingestion & Hybrid Indexing (ontology_parser.py + rag_engine.py)"]
+        Parser["RDF/XML Parser & Verbalizer\n62 OWL Chunks · 162 Regex Patterns \\b...\\b"]
+        Chunker["PDF Page Chunker (PyMuPDF)\n76 Chunks (850 chars, 150 overlap)"]
+        Tagging["Ontology Entity Tagging\n+ Transitive Superclass Expansion"]
+        VecStore[("Dual TF-IDF + Graph Index\nWord 1-2 grams + Char 3-5 grams")]
     end
 
-    subgraph Retrieval["3. Dvojstupňové vyhľadávanie & Guardrail"]
-        Query["Otázka používateľa (EN)\n+ Follow-up Entity Carry-Over"]
-        Stage1["Stage 1: RRF (k=60) + OWL Graf Expanzia"]
-        Stage2["Stage 2: Keyword Reranking\n+ Prah relevancie (0.08 / 0.12)"]
+    subgraph Retrieval["3. Two-Stage Retrieval & Guardrail"]
+        Query["User Query (EN)\n+ Follow-Up Entity Carry-Over"]
+        Stage1["Stage 1: Dual TF-IDF + RRF (k=60)\n+ OWL Graph Expansion"]
+        Stage2["Stage 2: Keyword Reranking\n+ Relevance Thresholds (0.08 / 0.12)"]
         Guard{"has_relevant_context?"}
-        Refusal["Deterministické odmietnutie\nNO_CONTEXT_RESPONSE (bez LLM)"]
-        Prompt["XML Prompt Builder + Token Budget\n(<owl_context>, <pdf_context>)"]
+        Refusal["Deterministic Refusal\nNO_CONTEXT_RESPONSE (No LLM Call)"]
+        Prompt["XML-Escaped Prompt Builder\n& Token Budget Trimming"]
     end
 
-    subgraph Serving["4. Backend (server.py) & Frontend (./frontend/)"]
-        API["FastAPI + SSE Streaming\n/api/chat & /api/chat/compare"]
-        LLM["Lokálna Ollama (localhost:11434)\nqwen2.5:7b · qwen2.5:3b · llama3.2:3b"]
-        UI["HTML5 / CSS3 / Vanilla JS (localhost:8000)\nChat · Side-by-Side · PDFs · OWL Explorer"]
+    subgraph Serving["4. Hardened API (server.py) & UI (frontend/)"]
+        API["FastAPI + SSE + Security Middleware\n/api/chat · /api/chat/compare · /api/health"]
+        LLM["On-Premise Ollama (OLLAMA_HOST)\nqwen2.5:7b · qwen2.5:3b · llama3.2:3b"]
+        UI["HTML5 / CSS3 / Vanilla JS\nChat · Compare · PDF & OWL Explorers"]
     end
 
     OWL --> Parser --> VecStore
@@ -89,151 +91,208 @@ flowchart TD
 
     Query --> Stage1 --> Stage2 --> Guard
     VecStore --> Stage1
-    Guard -- "Nie (Out-of-Domain)" --> Refusal --> API
-    Guard -- "Áno" --> Prompt --> LLM --> API --> UI
+    Guard -- "No (Out-of-Domain)" --> Refusal --> API
+    Guard -- "Yes" --> Prompt --> LLM --> API --> UI
 ```
 
 ---
 
-## ⚙️ Ako to celé funguje (Pipeline krok za krokom)
+## Retrieval & Guardrail Benchmark
 
-### 1. Parsovanie a verbalizácia ontológie (`ontology_parser.py`)
-- Načíta súbor `stavebna_firma_ontology - kópia.owl` priamym XML parserom bez závislosti na JVM reasoneroch (HermiT/Pellet).
-- Deduplikuje axiómy, používa `collections.deque` na $O(1)$ prechádzanie grafu a materializuje:
-  - **Hierarchiu tried:** `EuroveaTower` $\sqsubseteq$ `ApartmentBuilding` $\sqsubseteq$ `ResidentialProject` $\sqsubseteq$ `BuildingProject` $\sqsubseteq$ `Project`.
-  - **Existenčné a univerzálne obmedzenia:** `usesMaterial some Concrete`, `usesMaterial only Wood`.
-  - **Ekvivalentné triedy:** `ManagementRole ≡ SiteManager ⊔ Architect`, `ManualWorker ≡ Electrician ⊔ Plumber`.
-  - **Disjunktnosť:** `Concrete` je disjunktný s `Wood` a `Glass`; `ConstructionPhase` s `Material` a `ConstructionMachine`.
-  - **Časové intervaly (`year`):** `HistoricalProject` ($< 1950$), `MidCenturyProject` ($1950 - 2000$), `ModernProject` ($\ge 2000$), `FutureProject` ($\ge 2027$).
-- Predkompiluje **162 word-boundary regex vzorov (`\b...\b`)**, ktoré spoľahlivo detegujú entity bez falošných zhôd na podreťazcoch (napr. `"firm"` v `"confirm"`).
+The offline evaluation harness ([`scripts/evaluate_retrieval.py`](scripts/evaluate_retrieval.py)) benchmarks `HybridOntologyRAG` without requiring a running LLM server against the 9 in-domain multi-hop questions and out-of-domain guardrail test in [`docs/evaluation_questions.md`](docs/evaluation_questions.md), plus 4 supplementary out-of-domain (OOD) probes:
 
-### 2. Chunking a ontologické značkovanie PDF (`rag_engine.py`)
-- Bezpečne načíta všetkých 10 PDF dokumentov z `./PDF/` cez kontextový manažér `with pymupdf.open(path)`.
-- Rozdelí text po stranách (kvôli presnej citácii strany) na **76 chunkov** (`chunk_size=850` znakov $\approx 170-210$ tokenov, `chunk_overlap=150` znakov).
-- Každý chunk automaticky otaguje detegovanými OWL triedami a ich tranzitívnymi nadtriedami.
+| Metric | Measured Result | Scope |
+|---|---|---|
+| **Index Build Time** | `420.2 ms` | 62 OWL axioms + 76 PDF chunks across 10 files |
+| **PDF Retrieval Hit Rate** | `9 / 9` (`100.0%`) | Top-5 PDF chunks (`min_pdf_score = 0.08`) |
+| **OWL Retrieval Hit Rate** | `9 / 9` (`100.0%`) | Top-6 OWL axioms (`min_owl_score = 0.12`) |
+| **Combined Retrieval Hit Rate** | `9 / 9` (`100.0%`) | Both expected PDF and OWL sources retrieved |
+| **Out-of-Domain Guardrail Accuracy** | `5 / 5` (`100.0%`) | Deterministic `NO_CONTEXT_RESPONSE` without LLM call |
+| **Mean Retrieval Latency** | `4.46 ms` (`p95: 5.35 ms`) | 14 benchmark queries (`Q1–Q10` + `OOD-2..OOD-5`) |
 
-### 3. Dvojstupňové vyhľadávanie, RRF a Guardrail
-1. **Ontology Query Expansion + Follow-up Carry-Over:** Rozpozná OWL entity v otázke a rozšíri dopyt o nadtriedy, podtriedy a reštrikcie. Pri krátkych nadväzujúcich otázkach ($\le 10$ slov) prenesie entity z predošlej odpovede.
-2. **Stage 1 (Dual TF-IDF + RRF `k=60`):** Skombinuje kosínusovú podobnosť pôvodného dopytu, expandovaného dopytu (1–2 gramy) a znakových 3–5 gramov cez Reciprocal Rank Fusion + normalizovaný prekryv s OWL grafom.
-3. **Stage 2 (Reranking & Thresholding):** Top kandidátov prehodnotí podľa pokrytia kľúčových slov dopytu a výsledné skóre normalizuje do `[0.0, 1.0]`.
-4. **Empty-Context Guardrail:** Ak žiadny PDF chunk (`min_pdf_score=0.08`) ani OWL axióma (`min_owl_score=0.12`) neprejde prahom relevancie, systém **nevolá LLM** a vráti deterministické odmietnutie (`NO_CONTEXT_RESPONSE`).
+<details>
+<summary>Per-query breakdown from <code>python3 scripts/evaluate_retrieval.py</code></summary>
 
-### 4. XML Prompting, Token Budgeting a SSE Streaming (`server.py`)
-- `build_messages()` zabalí kontext do XML blokov (`<owl_context>`, `<pdf_context>`, `<user_question>`) na ochranu proti prompt injection, zakáže použitie externých predtrénovaných znalostí a stráži rozpočet `num_ctx` (predvolene `8192` tokenov) orezaním najstaršej histórie.
-- **FastAPI** streamuje odpovede cez Server-Sent Events (`/api/chat` pre jeden model, `/api/chat/compare` pre sekvenčné porovnanie dvoch modelov nad identickým kontextom).
+| ID | Type | PDF Hit | OWL Hit | Guardrail | Latency |
+|---|---|---|---|---|---|
+| `Q1` | In-Domain | `1/1` | `3/7` | `PASS (ctx)` | `5.91 ms` |
+| `Q2` | In-Domain | `2/2` | `3/5` | `PASS (ctx)` | `4.86 ms` |
+| `Q3` | In-Domain | `1/3` | `5/9` | `PASS (ctx)` | `4.84 ms` |
+| `Q4` | In-Domain | `2/3` | `3/9` | `PASS (ctx)` | `5.12 ms` |
+| `Q5` | In-Domain | `2/2` | `3/7` | `PASS (ctx)` | `4.86 ms` |
+| `Q6` | In-Domain | `1/1` | `5/7` | `PASS (ctx)` | `4.63 ms` |
+| `Q7` | In-Domain | `1/1` | `5/10` | `PASS (ctx)` | `4.57 ms` |
+| `Q8` | In-Domain | `1/1` | `5/8` | `PASS (ctx)` | `5.35 ms` |
+| `Q9` | In-Domain | `1/1` | `6/7` | `PASS (ctx)` | `4.70 ms` |
+| `Q10` | OOD Probe | `-` | `-` | `PASS (OOD)` | `3.33 ms` |
+| `OOD-2` | OOD Probe | `-` | `-` | `PASS (OOD)` | `3.77 ms` |
+| `OOD-3` | OOD Probe | `-` | `-` | `PASS (OOD)` | `3.55 ms` |
+| `OOD-4` | OOD Probe | `-` | `-` | `PASS (OOD)` | `3.47 ms` |
+| `OOD-5` | OOD Probe | `-` | `-` | `PASS (OOD)` | `3.49 ms` |
+
+</details>
 
 ---
 
-## 📑 Prehľad 10 PDF dokumentov v `./PDF/`
+## Security & Privacy Design
 
-Všetkých 10 dokumentov bolo vygenerovaných skriptom `generate_pdfs.py` pre fiktívnu firmu **ApexBuild Construction Corp.**:
+Designed for sensitive enterprise and on-premise deployments where internal documents must never leave controlled infrastructure:
 
-| Súbor | Rozsah | Kľúčové témy | Pokryté triedy z ontológie |
+- **100% On-Premise / Air-Gapped Execution:** All indexing, ontology reasoning, and LLM inference run locally against `OLLAMA_HOST` (`http://localhost:11434` by default). The frontend ships zero external CDNs, tracking scripts, or third-party fonts.
+- **XML Prompt-Injection Defense:** Prompts separate system rules from untrusted data via `<owl_context>`, `<pdf_context>`, and `<user_question>` tags. `escape_xml_delimiters()` in [`rag_engine.py`](rag_engine.py) escapes `<` and `>` across both user queries and retrieved OWL/PDF chunks so neither user input nor document contents can close delimiter tags or inject synthetic `<system>` blocks.
+- **Empty-Context Guardrail:** Queries falling below retrieval thresholds (`min_pdf_score = 0.08`, `min_owl_score = 0.12`) or exhibiting single-word incidental collisions without ontology support are rejected deterministically with `NO_CONTEXT_RESPONSE` before invoking the LLM.
+- **Strict API Input Validation & Path-Traversal Defense:** Pydantic models enforce bounded input lengths (`query` `1..2000` chars, bounded history and system prompt) in [`server.py`](server.py). `GET /api/pdfs/{filename}` blocks path separators (`/` and `\`), `..`, and null bytes (`400 Bad Request`) and enforces an exact-match allowlist against indexed PDF filenames (`404 Not Found`).
+- **HTTP Security Headers Middleware:** Every HTTP response includes `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and a restrictive `Content-Security-Policy` on application routes.
+- **Frontend XSS Mitigation:** [`frontend/app.js`](frontend/app.js) strips null bytes, runs `escapeHtml()` before converting Markdown subsets (`**bold**`, `` `code` ``, fenced blocks), avoids markdown `<a href>` link rendering, and coerces numeric telemetry fields.
+- **Hardened Container Runtime:** [`Dockerfile`](Dockerfile) builds from `python:3.13-slim`, runs as a dedicated non-root user (`appuser`), defines a native `HEALTHCHECK` against `/api/health`, and pairs with `no-new-privileges:true` in [`docker-compose.yml`](docker-compose.yml).
+
+---
+
+## Knowledge Base Overview (`./PDF/`)
+
+All 10 technical PDFs are generated deterministically by [`scripts/generate_pdfs.py`](scripts/generate_pdfs.py) and aligned with [`ontology/construction_company.owl`](ontology/construction_company.owl):
+
+| Document | Pages | Key Domain Topics | Aligned OWL Classes & Properties |
 |---|---|---|---|
-| `01_company_profile_and_organization.pdf` | 3 strany | Profil firmy, divízie, obraty, register klientov (CUST-101 až 105) a časové obdobia. | `ConstructionCompany`, `Customer`, `Employee`, `ManagementRole`, `ProjectPeriod`, `hasCustomer`, `hasEmployee`, `hasProject` |
-| `02_employee_roles_and_safety_manual.pdf` | 3 strany | Kompetenčná matica zamestnancov, rozdiel `Electrician` vs. `Plumber`, BOZP smernice. | `SiteManager`, `Architect`, `Designer`, `ConstructionWorker`, `ManualWorker`, `Electrician`, `Plumber`, `worksOn` |
-| `03_residential_projects_catalog.pdf` | 2 strany | Rezidenčné stavby, vila `FamilyHouseExample` (2026) a drevodomy `WoodenHouse`. | `ResidentialProject`, `FamilyHouse`, `FamilyHouseExample`, `WoodenHouse`, `ModernProject`, `year` |
-| `04_eurovea_tower_and_apartments.pdf` | 2 strany | Prípadová štúdia `EuroveaTower` (2023, 168 m, 46 poschodí), betón C60/75, žeriavy a rozpočet €115M. | `ApartmentBuilding`, `EuroveaTower`, `FamousProject`, `Concrete`, `Crane`, `usesMaterial`, `usesMachine` |
-| `05_commercial_and_office_buildings.pdf` | 2 strany | Komerčné a administratívne budovy, architekti, porovnanie `EmpireStateBuilding` (1931) a moderných stavieb. | `CommercialProject`, `OfficeBuilding`, `EmpireStateBuilding`, `HistoricalProject`, `Architect`, `Steel` |
-| `06_industrial_and_reconstruction_projects.pdf` | 2 strany | Priemyselné haly, rekonštrukcie (`MidCenturyProject`) a plánované projekty 2027–2029 (`FutureProject`). | `IndustrialProject`, `Reconstruction`, `MidCenturyProject`, `FutureProject`, `BuildingProject` |
-| `07_construction_materials_specification.pdf` | 2 strany | Normy 6 podtried materiálov, pevnosti, laboratórne skúšky a disjunktnosť (`Concrete` vs. `Wood`/`Glass`). | `Material`, `Concrete`, `Brick`, `Steel`, `Wood`, `Insulation`, `Glass`, `usesMaterial`, `owl:disjointWith` |
-| `08_suppliers_and_procurement_policy.pdf` | 2 strany | Register 6 schválených dodávateľov (SUP-01 až 06) a 60/90-minútové SLA okno pre čerstvý betón. | `Supplier`, `Material`, `Concrete`, `suppliesMaterial` |
-| `09_heavy_machinery_fleet_and_operations.pdf` | 2 strany | Strojový park (EXC-01 až TRK-01), inverzné vlastnosti `usesMachine` $\leftrightarrow$ `belongsToProject`, veterné limity. | `ConstructionMachine`, `Excavator`, `Crane`, `Loader`, `Truck`, `usesMachine`, `belongsToProject` |
-| `10_construction_phases_and_workflows.pdf` | 3 strany | 4 fázy výstavby (`Planning`, `Foundation`, `StructuralWork`, `FinishingWork`), kontrolné brány QG-1 až QG-4. | `ConstructionPhase`, `Planning`, `Foundation`, `StructuralWork`, `FinishingWork` |
+| `01_company_profile_and_organization.pdf` | 3 | Company profile, divisions, revenue, clients (`CUST-101`–`105`), periods | `ConstructionCompany`, `Customer`, `Employee`, `ManagementRole`, `ProjectPeriod` |
+| `02_employee_roles_and_safety_manual.pdf` | 3 | Competency matrix, `Electrician` vs. `Plumber` scope, HSE rules | `SiteManager`, `Architect`, `Designer`, `ManualWorker`, `Electrician`, `Plumber`, `worksOn` |
+| `03_residential_projects_catalog.pdf` | 2 | Residential builds, `FamilyHouseExample` (2026), `WoodenHouse` CLT | `ResidentialProject`, `FamilyHouse`, `FamilyHouseExample`, `WoodenHouse`, `ModernProject` |
+| `04_eurovea_tower_and_apartments.pdf` | 2 | `EuroveaTower` case study (2023, 168 m, 46 floors), C60/75 concrete, €115M | `ApartmentBuilding`, `EuroveaTower`, `FamousProject`, `Concrete`, `Crane`, `usesMaterial` |
+| `05_commercial_and_office_buildings.pdf` | 2 | Commercial offices, architects, `EmpireStateBuilding` (1931) comparison | `CommercialProject`, `OfficeBuilding`, `EmpireStateBuilding`, `HistoricalProject`, `Steel` |
+| `06_industrial_and_reconstruction_projects.pdf` | 2 | Industrial plants, `Reconstruction` hierarchy, `FutureProject` (2027–2029) | `IndustrialProject`, `Reconstruction`, `MidCenturyProject`, `FutureProject`, `BuildingProject` |
+| `07_construction_materials_specification.pdf` | 2 | Standards for 6 material subclasses and `owl:disjointWith` constraints | `Material`, `Concrete`, `Brick`, `Steel`, `Wood`, `Insulation`, `Glass`, `owl:disjointWith` |
+| `08_suppliers_and_procurement_policy.pdf` | 2 | Approved supplier registry (`SUP-01`–`06`) and 60/90-min fresh concrete SLA | `Supplier`, `Material`, `Concrete`, `suppliesMaterial` |
+| `09_heavy_machinery_fleet_and_operations.pdf` | 2 | Machinery fleet (`EXC-01`–`TRK-01`), `owl:inverseOf`, crane wind limits | `ConstructionMachine`, `Excavator`, `Crane`, `Loader`, `Truck`, `belongsToProject` |
+| `10_construction_phases_and_workflows.pdf` | 3 | Four construction stages and Quality Gates (`QG-1`–`QG-4`) | `ConstructionPhase`, `Planning`, `Foundation`, `StructuralWork`, `FinishingWork` |
 
 ---
 
-## 🛠️ Použité technológie a modely
-
-- **Lokálne LLM (cez Ollama):** [`qwen2.5:7b`](https://ollama.com/library/qwen2.5:7b) (predvolený), [`qwen2.5:3b`](https://ollama.com/library/qwen2.5:3b), [`llama3.2:3b`](https://ollama.com/library/llama3.2:3b) na `http://localhost:11434`.
-- **Backend API:** **FastAPI** + **Uvicorn** + **Pydantic** (REST + SSE streaming).
-- **Web Frontend:** Čistý **HTML5 / CSS3 / Vanilla JS** bez externých CDN závislostí (100 % offline, Dark/Light téma, XSS ochrana cez `escapeHtml`).
-- **PDF Engine:** **PyMuPDF (`pymupdf`)** s modulom `Story` pre generovanie a extrakciu textu.
-- **Ontology Parser:** Vlastný RDF/XML parser pre OWL 2 DL (`xml.etree.ElementTree`, `collections.deque`, `re`).
-- **Retrieval & Ranking:** **Scikit-Learn** (Dual TF-IDF matice + kosínusová podobnosť) + RRF (`k=60`) + grafové uvažovanie.
-
----
-
-## 📁 Štruktúra repozitára
+## Repository Structure
 
 ```text
-├── PDF/                                         # 10 vygenerovaných PDF dokumentov (23 strán v EN)
-│   ├── 01_company_profile_and_organization.pdf
-│   ├── ...
-│   └── 10_construction_phases_and_workflows.pdf
-├── frontend/                                    # Samostatný HTML/CSS/JS frontend (100 % offline)
-│   ├── index.html                               # Štruktúra chatu, Compare Mode, PDF & OWL prehliadač
-│   ├── styles.css                               # Moderné štýly (Dark/Light mode, responzívny layout)
-│   └── app.js                                   # SSE streaming klient, Markdown renderer, stav UI
-├── stavebna_firma_ontology - kópia.owl          # Zdrojová OWL ontológia (50 tried, 12 vlastností)
-├── server.py                                    # FastAPI backend + SSE endpointy (localhost:8000)
-├── rag_engine.py                                # Hybridný RAG engine (TF-IDF, RRF, reranking, guardrail)
-├── ontology_parser.py                           # RDF/XML parser, verbalizér a regex matcher (\b...\b)
-├── generate_pdfs.py                             # Generátor 10 viacstranových PDF dokumentov
-├── requirements.txt                             # Zoznam Python závislostí
-├── basics.md                                    # Stručný technický ťahák k RAG systému
-├── questions.md                                 # 10 overených testovacích otázok (vrátane guardraila)
-├── start.md                                     # Rýchly návod na spustenie, zastavenie a porty
-├── zadanie3.md                                  # Dokumentácia návrhu a architektúry zadania
-└── README.md                                    # Tento prehľadový dokument pre GitHub
+├── .github/workflows/ci.yml       # GitHub Actions CI (ruff check + pytest)
+├── PDF/                           # 10 domain-aligned technical PDFs (23 pages)
+├── docs/
+│   └── evaluation_questions.md    # 10 documented evaluation & guardrail scenarios
+├── frontend/
+│   ├── index.html                 # Single-page Chat, Compare, PDF & OWL UI
+│   ├── styles.css                 # Responsive Dark/Light theme styling
+│   └── app.js                     # SSE streaming client & XSS-safe renderer
+├── ontology/
+│   └── construction_company.owl   # Formal OWL 2 RDF/XML ontology (50 classes, 12 properties)
+├── scripts/
+│   ├── evaluate_retrieval.py      # Offline retrieval & guardrail benchmark script
+│   └── generate_pdfs.py           # Deterministic PDF corpus generator
+├── tests/
+│   ├── conftest.py                # Session fixtures (runs offline without Ollama)
+│   ├── test_api.py                # FastAPI endpoints, headers, validation & path traversal
+│   ├── test_ontology.py           # OWL parsing, inheritance, disjointness & word boundaries
+│   └── test_rag_engine.py         # XML escaping, guardrail & token budget tests
+├── .dockerignore                  # Container build exclusions
+├── .env.example                   # Environment variable template (OLLAMA_HOST, PORT)
+├── .gitignore                     # Python, macOS, cache & env ignores
+├── Dockerfile                     # Slim non-root container with /api/health check
+├── docker-compose.yml             # App + Ollama local/on-premise stack
+├── LICENSE                        # MIT License
+├── ontology_parser.py             # RDF/XML OWL parser, verbalizer & regex matcher
+├── rag_engine.py                  # Hybrid RAG engine (Dual TF-IDF, RRF, XML escaping)
+├── requirements.txt               # Production Python dependencies
+├── requirements-dev.txt           # Test & lint dependencies (pytest, httpx, ruff)
+└── server.py                      # FastAPI + SSE backend with security middleware
 ```
 
 ---
 
-## 🚀 Inštalácia a spustenie
+## Quick Start (Docker & Local)
 
-### 1. Klonovanie repozitára a inštalácia knižníc
+### Option A: Docker Compose (Recommended for On-Premise)
+
 ```bash
-git clone https://github.com/your-username/construction-ontology-rag.git
-cd construction-ontology-rag
+git clone https://github.com/KrColab/apexbuild-ontology-rag.git
+cd apexbuild-ontology-rag
+cp .env.example .env
 
-pip install -r requirements.txt
+# Start FastAPI backend + Ollama container
+docker compose up --build -d
+
+# Pull recommended local models into the Ollama container
+docker exec -it apexbuild-ollama ollama pull qwen2.5:7b
+docker exec -it apexbuild-ollama ollama pull qwen2.5:3b
 ```
 
-### 2. Stiahnutie lokálnych modelov v Ollame
-Nainštalujte [Ollamu](https://ollama.ai/) a stiahnite odporúčané modely (predvolený 7B + dva menšie 3B modely na Side-by-Side porovnanie):
+Verify service readiness via `/api/health`:
+
 ```bash
-ollama pull qwen2.5:7b
-ollama pull qwen2.5:3b
-ollama pull llama3.2:3b
+curl http://localhost:8000/api/health
 ```
 
-### 3. Spustenie webovej aplikácie (FastAPI + HTML UI)
+### Option B: Local Python Virtual Environment
+
+1. Install dependencies:
+   ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements.txt
+   ```
+2. Install [Ollama](https://ollama.ai/) and pull local models:
+   ```bash
+   ollama pull qwen2.5:7b
+   ollama pull qwen2.5:3b
+   ollama pull llama3.2:3b
+   ```
+3. Start the FastAPI server:
+   ```bash
+   uvicorn server:app --reload --port 8000
+   ```
+4. Open **[http://localhost:8000](http://localhost:8000)** (Web UI) or **[http://localhost:8000/docs](http://localhost:8000/docs)** (OpenAPI docs).
+
+---
+
+## Testing, Linting & Evaluation
+
+All unit tests, API tests, and retrieval benchmarks run **100% offline without requiring a running Ollama instance**:
+
 ```bash
-uvicorn server:app --reload --port 8000
+pip install -r requirements-dev.txt
+
+# 1. Lint codebase
+ruff check .
+
+# 2. Run automated pytest suite (ontology, XML escaping, guardrail, FastAPI security)
+pytest -v
+
+# 3. Run retrieval & guardrail benchmark against docs/evaluation_questions.md
+python3 scripts/evaluate_retrieval.py
 ```
-Aplikáciu otvorte v prehliadači na:
-* **Webové rozhranie:** 👉 **[http://localhost:8000](http://localhost:8000)**
-* **Swagger API dokumentácia:** **[http://localhost:8000/docs](http://localhost:8000/docs)**
 
 ---
 
-## 🖥️ Používateľské rozhranie (Web UI)
+## Web UI Overview
 
-1. **💬 AI Chat Assistant:**
-   * Real-time streamovanie odpovedí s tlačidlom **Stop**, prepínačom **Dark / Light Mode** a 6 rýchlymi ukážkovými témami.
-   * Živé nastavenia v bočnom paneli: výber modelu, `Temperature` (predvolene `0.1`), `Context Size` (`2k–32k`), `Top-K PDF/OWL`, `Min Relevance Threshold` (`0.08`), prepínač *OWL Ontology Reasoning*, `Chunk Size / Overlap` + tlačidlo **Rebuild Vector Index**.
-   * Rozbaľovací panel **📚 View Sources & Ontology Context** so záložkami *PDF Sources*, *OWL Ontology Rules* a *Reasoning Path*.
-2. **⚖️ Side-by-Side Compare Mode:**
-   * Prepínač **⚖️ Compare 2 Models** odošle identický RAG kontext dvom zvoleným modelom (napr. `qwen2.5:7b` vs. `qwen2.5:3b`), zobrazí odpovede vedľa seba, zmeria čas generovania, `~tok/s`, pomer rýchlosti a overí prítomnosť PDF/OWL citácií.
-3. **📄 PDF Documents & 🧬 OWL Ontology Explorer:**
-   * Inšpektor všetkých 10 PDF dokumentov (strany, chunky, tagy) a interaktívny filter 50 OWL tried a 12 vlastností.
+The standalone frontend ([`frontend/index.html`](frontend/index.html)) provides three interactive workspaces plus live hyperparameter controls:
+
+```text
+┌──────────────────────────┬─────────────────────────────────────────────────────────┐
+│ 🏗️ ApexBuild RAG        │  [🤖 qwen2.5:7b] [🌡️ Temp 0.10] [📐 Ctx 8k] [📚 10 PDFs] │
+│ ──────────────────────── ├─────────────────────────────────────────────────────────┤
+│ • 💬 AI Chat Assistant   │                                                         │
+│ • 📄 PDF Documents (10)  │   Streaming Ontology-Grounded Response (SSE)            │
+│ • 🧬 OWL Ontology (50)   │   ┌─────────────────────────────────────────────────┐   │
+│                          │   │ 📚 View Sources & Ontology Context              │   │
+│ ⚖️ Compare 2 Models [ ]  │   │ [PDF Sources] [OWL Ontology Rules] [Reasoning]  │   │
+│ Temperature: 0.10        │   └─────────────────────────────────────────────────┘   │
+│ Top-K PDF: 5 | OWL: 6    │                                                         │
+│ Threshold: 0.08          │   ⚖️ Side-by-Side Compare Mode: Model A vs. Model B      │
+│ 🔄 Rebuild Vector Index  │   (Shared retrieval context, tok/s & citation badges)   │
+└──────────────────────────┴─────────────────────────────────────────────────────────┘
+```
+
+- **AI Chat Assistant:** Real-time SSE token streaming, Dark/Light theme toggle, multi-turn entity carry-over, and an expandable **Sources & Ontology Context** drawer displaying PDF scores, OWL axioms, and reasoning paths.
+- **Side-by-Side Compare Mode:** Evaluates two local models sequentially over identical retrieved context, reporting generation time, `~tok/s`, and PDF/OWL citation compliance.
+- **PDF & OWL Explorers:** Inspect per-page PDF chunks with linked ontology tags and search all 50 OWL classes and 12 properties interactively.
 
 ---
 
-## 🧪 Ukážkové dopyty a testovanie
+## License
 
-Kompletnú sadu **10 overených testovacích otázok** nájdete v súbore [`questions.md`](file:///Users/kristianragancik/Documents/SaSW/RAG/questions.md) a stručný technický ťahák v [`basics.md`](file:///Users/kristianragancik/Documents/SaSW/RAG/basics.md).
-
-| Otázka pre systém (EN) | Čo systém overuje a ako uvažuje |
-|---|---|
-| **"What is the formal OWL difference between Electrician and Plumber?"** | Overí rozdiel medzi `worksOn some BuildingProject` a `worksOn some ResidentialProject`, ekvivalentnú triedu `ManualWorker` a zamestnancov (Jozef Marek vs. Milan Krátky) z PDF `02`. |
-| **"Why can a WoodenHouse not use Concrete?"** | Spojí univerzálnu reštrikciu `WoodenHouse` (`usesMaterial only Wood`) s axiómou `Concrete owl:disjointWith Wood` a projektom Tatry CLT z PDF `03`. |
-| **"Give me a complete technical overview of EuroveaTower."** | Zjednotí `FamousProject` + `ApartmentBuilding` (`year = 2023` $\rightarrow$ `ModernProject`) s výškou 168 m, 46 poschodiami, 65 000 m³ betónu C60/75, žeriavmi Liebherr a rozpočtom €115M z PDF `04`. |
-| **"How do I bake a chocolate cake with strawberries?"** | Overí **Empty-Context Guardrail** – skóre pod prahom `0.08`, LLM sa nevolá a vráti sa bezpečné odmietnutie bez halucinácií. |
-
----
-
-## 📜 Licencia
-
-Tento projekt vznikol v rámci akademického zadania pre predmet Softvérové a sémantické weby (SaSW). Kód a dokumentácia sú voľne dostupné pre študijné a výskumné účely.
+This project is licensed under the [MIT License](LICENSE).

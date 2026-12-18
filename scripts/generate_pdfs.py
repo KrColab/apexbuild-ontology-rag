@@ -6,13 +6,15 @@ Construction Company Ontology RAG system (ApexBuild Construction Corp.).
 Each PDF document is 2-3 pages long, richly formatted with tables, sections,
 technical specifications, project codes, financial figures, and explicit
 alignment with the classes, object properties, datatype properties, and
-OWL restrictions defined in `stavebna_firma_ontology - kópia.owl`.
+OWL restrictions defined in `ontology/construction_company.owl`.
 """
 
 import os
+
 import pymupdf
 
-OUTPUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "PDF")
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUTPUT_DIR = os.path.join(BASE_DIR, "PDF")
 
 CSS_STYLE = """
 body {
@@ -420,7 +422,7 @@ DOCUMENTS = [
 
         <h2>3.3 Detailed Specification: FamilyHouseExample (2026 Flagship Villa)</h2>
         <p>
-            The ontology includes a dedicated flagship class <code>FamilyHouseExample</code> (subclass of <code>FamilyHouse</code>) representing our 2026 Model Villa "Vila Záhorie" constructed in Záhorská Bystrica for client Dr. Tomáš Gregor (CUST-103). This specific project is defined by five explicit OWL restrictions in <code>stavebna_firma_ontology - kópia.owl</code>:
+            The ontology includes a dedicated flagship class <code>FamilyHouseExample</code> (subclass of <code>FamilyHouse</code>) representing our 2026 Model Villa "Vila Záhorie" constructed in Záhorská Bystrica for client Dr. Tomáš Gregor (CUST-103). This specific project is defined by five explicit OWL restrictions in <code>ontology/construction_company.owl</code>:
         </p>
         <div class="ontology-box">
             <b>Formal OWL Restrictions for <code>FamilyHouseExample</code>:</b>
@@ -503,7 +505,7 @@ DOCUMENTS = [
 
         <h2>4.2 Landmark Case Study: Eurovea Tower (Class: EuroveaTower)</h2>
         <p>
-            <b>Eurovea Tower</b> in Bratislava is Slovakia's first skyscraper and the flagship residential reference project in our ontology. In <code>stavebna_firma_ontology - kópia.owl</code>, <code>EuroveaTower</code> is modeled with multiple inheritance and specific property restrictions:
+            <b>Eurovea Tower</b> in Bratislava is Slovakia's first skyscraper and the flagship residential reference project in our ontology. In <code>ontology/construction_company.owl</code>, <code>EuroveaTower</code> is modeled with multiple inheritance and specific property restrictions:
         </p>
         <div class="ontology-box">
             <b>Formal OWL Axioms for <code>EuroveaTower</code>:</b>
@@ -582,7 +584,7 @@ DOCUMENTS = [
 
         <h2>5.1 Ontological Structure of Commercial Projects</h2>
         <p>
-            In `stavebna_firma_ontology - kópia.owl`, <code>CommercialProject</code> is a direct subclass of <code>BuildingProject</code>. It represents non-residential revenue-generating properties such as corporate headquarters, business centers, and retail complexes. Key ontological rules governing <code>CommercialProject</code> and its subclass <code>OfficeBuilding</code> include:
+            In `ontology/construction_company.owl`, <code>CommercialProject</code> is a direct subclass of <code>BuildingProject</code>. It represents non-residential revenue-generating properties such as corporate headquarters, business centers, and retail complexes. Key ontological rules governing <code>CommercialProject</code> and its subclass <code>OfficeBuilding</code> include:
         </p>
         <ul>
             <li><b>Architect Assignment Rule:</b> The class <code>Architect</code> carries the existential restriction <code>hasProject some CommercialProject</code>. In our organizational model, every licensed Architect is mandated to lead the architectural design of at least one <code>CommercialProject</code> and maintain a direct relationship with a client (<code>hasCustomer some Customer</code>).</li>
@@ -677,7 +679,7 @@ DOCUMENTS = [
 
         <h2>6.2 Reconstruction Projects (Class: Reconstruction)</h2>
         <p>
-            A critical architectural feature of `stavebna_firma_ontology - kópia.owl` is how <code>Reconstruction</code> is positioned in the class hierarchy:
+            A critical architectural feature of `ontology/construction_company.owl` is how <code>Reconstruction</code> is positioned in the class hierarchy:
         </p>
         <div class="ontology-box">
             <b>Key Ontological Distinction (`Reconstruction` vs. `BuildingProject`):</b><br/>
@@ -746,7 +748,7 @@ DOCUMENTS = [
 
         <h2>7.1 Taxonomy of Construction Materials in the Ontology</h2>
         <p>
-            The top-level class <code>Material</code> represents all physical construction materials consumed by a <code>Project</code> (via object property <code>usesMaterial</code>) or handled by specialized workers (`Electrician` and `Plumber` both satisfy <code>usesMaterial some Material</code>) and delivered by a <code>Supplier</code> (via object property <code>suppliesMaterial</code>). In `stavebna_firma_ontology - kópia.owl`, <code>Material</code> is disjoint with <code>ConstructionCompany</code>, <code>Person</code>, <code>Project</code>, <code>ConstructionMachine</code>, and <code>ConstructionPhase</code>.
+            The top-level class <code>Material</code> represents all physical construction materials consumed by a <code>Project</code> (via object property <code>usesMaterial</code>) or handled by specialized workers (`Electrician` and `Plumber` both satisfy <code>usesMaterial some Material</code>) and delivered by a <code>Supplier</code> (via object property <code>suppliesMaterial</code>). In `ontology/construction_company.owl`, <code>Material</code> is disjoint with <code>ConstructionCompany</code>, <code>Person</code>, <code>Project</code>, <code>ConstructionMachine</code>, and <code>ConstructionPhase</code>.
         </p>
         <p>
             The ontology defines exactly <b>six direct subclasses of <code>Material</code></b>:
@@ -845,7 +847,7 @@ DOCUMENTS = [
 
         <h2>8.1 Modeling Suppliers in the Construction Company Ontology</h2>
         <p>
-            In `stavebna_firma_ontology - kópia.owl`, a <code>Supplier</code> is modeled as a direct subclass of <code>Person</code> (representing an accredited supply partner or vendor liaison who collaborates on project logistics, thus inheriting <code>worksOn some Project</code> from <code>Person</code>). The class <code>Supplier</code> is governed by two formal OWL restrictions on the object property <code>suppliesMaterial</code>:
+            In `ontology/construction_company.owl`, a <code>Supplier</code> is modeled as a direct subclass of <code>Person</code> (representing an accredited supply partner or vendor liaison who collaborates on project logistics, thus inheriting <code>worksOn some Project</code> from <code>Person</code>). The class <code>Supplier</code> is governed by two formal OWL restrictions on the object property <code>suppliesMaterial</code>:
         </p>
         <div class="ontology-box">
             <b>Formal OWL Axioms for <code>Supplier</code> and <code>suppliesMaterial</code>:</b>
@@ -936,7 +938,7 @@ DOCUMENTS = [
 
         <h2>9.1 Ontological Modeling of Construction Machinery</h2>
         <p>
-            In `stavebna_firma_ontology - kópia.owl`, all motorized heavy equipment and site vehicles are represented under the class <code>ConstructionMachine</code>. The ontology enforces strong bidirectional semantics between projects and machinery:
+            In `ontology/construction_company.owl`, all motorized heavy equipment and site vehicles are represented under the class <code>ConstructionMachine</code>. The ontology enforces strong bidirectional semantics between projects and machinery:
         </p>
         <div class="ontology-box">
             <b>Formal OWL Axioms for <code>ConstructionMachine</code> and Inverse Properties:</b>
@@ -1041,7 +1043,7 @@ DOCUMENTS = [
 
         <h2>10.1 Ontological Representation of Construction Phases</h2>
         <p>
-            In `stavebna_firma_ontology - kópia.owl`, the lifecycle of every engineering project is structured under the top-level class <code>ConstructionPhase</code>. To preserve strict conceptual separation, <code>ConstructionPhase</code> is declared formally disjoint with both <code>Material</code> and <code>ConstructionMachine</code> (<code>ConstructionPhase owl:disjointWith Material</code> and <code>ConstructionPhase owl:disjointWith ConstructionMachine</code>).
+            In `ontology/construction_company.owl`, the lifecycle of every engineering project is structured under the top-level class <code>ConstructionPhase</code>. To preserve strict conceptual separation, <code>ConstructionPhase</code> is declared formally disjoint with both <code>Material</code> and <code>ConstructionMachine</code> (<code>ConstructionPhase owl:disjointWith Material</code> and <code>ConstructionPhase owl:disjointWith ConstructionMachine</code>).
         </p>
         <p>
             The class <code>ConstructionPhase</code> is divided into four sequential subclasses representing the complete execution workflow of a project:

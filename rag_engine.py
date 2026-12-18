@@ -1,9 +1,8 @@
-#!/usr/bin/env python3
 """
 Hybrid Ontology-Enhanced RAG Engine for the Construction Company Knowledge System.
 
 Combines:
-1. Formal OWL Ontology axioms & hierarchy (`stavebna_firma_ontology - kópia.owl`)
+1. Formal OWL Ontology axioms & hierarchy (`ontology/construction_company.owl`)
 2. 10 Technical & Operational PDF Documents (`./PDF/*.pdf`)
 3. Two-Stage Hybrid Retrieval: Dual TF-IDF (Word + Subword) + Reciprocal Rank Fusion (RRF)
    + OWL Graph Expansion + Lightweight Reranking + Relevance Thresholding
@@ -15,7 +14,8 @@ import json
 import logging
 import os
 import re
-from typing import Any, Dict, Generator, List, Optional, Set, TypedDict
+from collections.abc import Generator
+from typing import Any, TypedDict
 
 import pymupdf
 import requests
@@ -27,11 +27,11 @@ from ontology_parser import ConstructionOntology, camel_to_words
 logger = logging.getLogger(__name__)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_OWL_PATH = os.path.join(BASE_DIR, "stavebna_firma_ontology - kópia.owl")
+DEFAULT_OWL_PATH = os.path.join(BASE_DIR, "ontology", "construction_company.owl")
 DEFAULT_PDF_DIR = os.path.join(BASE_DIR, "PDF")
 INDEX_CACHE_PATH = os.path.join(BASE_DIR, "vector_store_cache.json")
 OLLAMA_BASE_URL = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
-RECOMMENDED_OLLAMA_MODELS: List[str] = ["qwen2.5:7b", "qwen2.5:3b", "llama3.2:3b"]
+RECOMMENDED_OLLAMA_MODELS: list[str] = ["qwen2.5:7b", "qwen2.5:3b", "llama3.2:3b"]
 
 NO_CONTEXT_RESPONSE = (
     "I could not find relevant information in the Construction Company OWL Ontology "
@@ -64,8 +64,8 @@ class RetrievedChunk(TypedDict, total=False):
     chunk_index_on_page: int
     text: str
     search_text: str
-    ontology_classes: List[str]
-    expanded_ontology_classes: List[str]
+    ontology_classes: list[str]
+    expanded_ontology_classes: list[str]
     score: float
     vector_score: float
     rrf_score: float
@@ -74,9 +74,9 @@ class RetrievedChunk(TypedDict, total=False):
 
 
 class OntologyExpansion(TypedDict):
-    direct_entities: List[str]
-    expanded_entities: List[str]
-    reasoning_notes: List[str]
+    direct_entities: list[str]
+    expanded_entities: list[str]
+    reasoning_notes: list[str]
     expanded_query: str
     used_fallback_entities: bool
 
@@ -85,8 +85,8 @@ class RetrievalResult(TypedDict):
     query: str
     has_relevant_context: bool
     ontology_expansion: OntologyExpansion
-    owl_results: List[RetrievedChunk]
-    pdf_results: List[RetrievedChunk]
+    owl_results: list[RetrievedChunk]
+    pdf_results: list[RetrievedChunk]
 
 
 def _estimate_tokens(text: str) -> int:
@@ -94,7 +94,12 @@ def _estimate_tokens(text: str) -> int:
     return max(1, (len(text) + 3) // 4)
 
 
-def _extract_keywords(text: str) -> Set[str]:
+def escape_xml_delimiters(text: str) -> str:
+    """Escape XML angle brackets so untrusted text cannot close prompt XML delimiters."""
+    return str(text).replace("<", "&lt;").replace(">", "&gt;")
+
+
+def _extract_keywords(text: str) -> set[str]:
     """Extract normalized alphanumeric content tokens (>= 3 chars) excluding English stopwords."""
     tokens = re.findall(r"[a-z0-9]+", text.lower())
     return {tok for tok in tokens if len(tok) >= 3 and tok not in ENGLISH_STOP_WORDS}
@@ -128,28 +133,28 @@ class HybridOntologyRAG:
         self.chunk_overlap: int = chunk_overlap
 
         self.ontology: ConstructionOntology = ConstructionOntology(self.owl_path)
-        self.owl_chunks: List[Dict[str, Any]] = []
-        self.pdf_chunks: List[Dict[str, Any]] = []
-        self.pdf_files_summary: List[Dict[str, Any]] = []
+        self.owl_chunks: list[dict[str, Any]] = []
+        self.pdf_chunks: list[dict[str, Any]] = []
+        self.pdf_files_summary: list[dict[str, Any]] = []
 
-        self.pdf_word_vec: Optional[TfidfVectorizer] = None
-        self.pdf_char_vec: Optional[TfidfVectorizer] = None
+        self.pdf_word_vec: TfidfVectorizer | None = None
+        self.pdf_char_vec: TfidfVectorizer | None = None
         self.pdf_word_matrix: Any = None
         self.pdf_char_matrix: Any = None
 
-        self.owl_word_vec: Optional[TfidfVectorizer] = None
+        self.owl_word_vec: TfidfVectorizer | None = None
         self.owl_word_matrix: Any = None
 
         self.build_index()
 
-    def _chunk_text(self, text: str) -> List[str]:
+    def _chunk_text(self, text: str) -> list[str]:
         """Split cleaned page text into overlapping chunks along natural sentence/line boundaries."""
         paragraphs = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
         full_text = "\n\n".join(paragraphs)
         if len(full_text) <= self.chunk_size:
             return [full_text] if full_text else []
 
-        chunks: List[str] = []
+        chunks: list[str] = []
         start = 0
         text_len = len(full_text)
         while start < text_len:
@@ -171,7 +176,7 @@ class HybridOntologyRAG:
             start = max(start + 1, end - self.chunk_overlap)
         return chunks
 
-    def build_index(self) -> Dict[str, int]:
+    def build_index(self) -> dict[str, int]:
         """Parse OWL ontology and PDFs, enrich chunks with ontology tags, and fit TF-IDF indices."""
         # 1. Verbalize OWL ontology classes and properties
         self.owl_chunks = self.ontology.get_all_verbalized_chunks()
@@ -191,7 +196,7 @@ class HybridOntologyRAG:
                     page_count = len(doc)
                     doc_title = ((doc.metadata or {}).get("title") or "").strip() or fname
                     total_chars = 0
-                    doc_classes: Set[str] = set()
+                    doc_classes: set[str] = set()
                     file_chunk_count = 0
 
                     for page_idx, page in enumerate(doc):
@@ -214,7 +219,7 @@ class HybridOntologyRAG:
                             chunk_counter += 1
                             file_chunk_count += 1
                             matched_entities = self.ontology.match_entities_in_text(c_text)
-                            expanded_entities: Set[str] = set(matched_entities)
+                            expanded_entities: set[str] = set(matched_entities)
                             for ent in matched_entities:
                                 if ent in self.ontology.classes:
                                     expanded_entities.update(
@@ -323,7 +328,7 @@ class HybridOntologyRAG:
     def expand_query_with_ontology(
         self,
         query: str,
-        fallback_entities: Optional[List[str]] = None,
+        fallback_entities: list[str] | None = None,
     ) -> OntologyExpansion:
         """
         Detect OWL entities in the user query and expand with superclasses, subclasses,
@@ -338,8 +343,8 @@ class HybridOntologyRAG:
             direct_matches = sorted(set(fallback_entities))
             used_fallback = True
 
-        expanded_terms: Set[str] = set(direct_matches)
-        reasoning_notes: List[str] = []
+        expanded_terms: set[str] = set(direct_matches)
+        reasoning_notes: list[str] = []
         if used_fallback:
             reasoning_notes.append(
                 f"Inherited context entities from previous turn: {', '.join(f'`{e}`' for e in direct_matches)}"
@@ -392,7 +397,7 @@ class HybridOntologyRAG:
         use_ontology_expansion: bool = True,
         min_pdf_score: float = 0.08,
         min_owl_score: float = 0.12,
-        fallback_entities: Optional[List[str]] = None,
+        fallback_entities: list[str] | None = None,
     ) -> RetrievalResult:
         """
         Two-stage hybrid retrieval returning normalized scores in [0.0, 1.0]:
@@ -408,7 +413,7 @@ class HybridOntologyRAG:
         query_keywords = _extract_keywords(query)
 
         # --- 1. Retrieve OWL Ontology Chunks ---
-        retrieved_owl: List[RetrievedChunk] = []
+        retrieved_owl: list[RetrievedChunk] = []
         if self.owl_chunks and self.owl_word_vec is not None and self.owl_word_matrix is not None:
             orig_owl_sims = cosine_similarity(
                 self.owl_word_vec.transform([query]), self.owl_word_matrix
@@ -443,7 +448,7 @@ class HybridOntologyRAG:
             retrieved_owl = retrieved_owl[:top_k_owl]
 
         # --- 2. Retrieve & Rerank PDF Chunks ---
-        retrieved_pdf: List[RetrievedChunk] = []
+        retrieved_pdf: list[RetrievedChunk] = []
         if (
             self.pdf_chunks
             and self.pdf_word_vec is not None
@@ -472,7 +477,7 @@ class HybridOntologyRAG:
             exp_rank = {idx: rank + 1 for rank, idx in enumerate(exp_order)}
             char_rank = {idx: rank + 1 for rank, idx in enumerate(char_order)}
 
-            stage1_candidates: List[Dict[str, Any]] = []
+            stage1_candidates: list[dict[str, Any]] = []
             for idx, chunk in enumerate(self.pdf_chunks):
                 orig_sim = float(orig_word_sims[idx])
                 exp_sim = float(exp_word_sims[idx])
@@ -516,8 +521,9 @@ class HybridOntologyRAG:
             for cand in top_candidates:
                 chunk = cand["chunk"]
                 chunk_keywords = _extract_keywords(chunk["text"] + " " + chunk["source"])
+                kw_hits = len(query_keywords.intersection(chunk_keywords))
                 kw_cov = (
-                    len(query_keywords.intersection(chunk_keywords)) / max(len(query_keywords), 1)
+                    kw_hits / max(len(query_keywords), 1)
                     if query_keywords
                     else 0.0
                 )
@@ -528,6 +534,14 @@ class HybridOntologyRAG:
                     + 0.20 * cand["onto_score"]
                     + 0.15 * kw_cov,
                 )
+                # Dampen incidental single-word collisions on multi-word queries with no ontology match
+                if (
+                    cand["onto_score"] == 0.0
+                    and len(query_keywords) >= 4
+                    and kw_hits <= 1
+                    and cand["lexical_sim"] < 0.20
+                ):
+                    final_score *= 0.25
                 if final_score >= min_pdf_score:
                     retrieved_pdf.append(
                         {
@@ -556,11 +570,11 @@ class HybridOntologyRAG:
         self,
         query: str,
         retrieval_result: RetrievalResult,
-        chat_history: Optional[List[Dict[str, Any]]] = None,
+        chat_history: list[dict[str, Any]] | None = None,
         system_prompt: str = DEFAULT_SYSTEM_PROMPT,
         num_ctx: int = 8192,
         num_predict: int = 1024,
-    ) -> List[Dict[str, str]]:
+    ) -> list[dict[str, str]]:
         """
         Construct a token-budgeted message payload for Ollama `/api/chat`.
 
@@ -572,36 +586,38 @@ class HybridOntologyRAG:
         input_budget = max(512, int(num_ctx) - int(num_predict) - 256)
 
         owl_blocks = [
-            f"[OWL-{i}] (Score: {item['score']:.2f})\n{item['text']}"
+            f"[OWL-{i}] (Score: {item['score']:.2f})\n{escape_xml_delimiters(item['text'])}"
             for i, item in enumerate(retrieval_result["owl_results"], 1)
         ]
         pdf_blocks = [
             (
-                f"[PDF-{i}] Source: {item['source']} (Page {item['page']}) | "
-                f"Matched OWL Classes: [{', '.join(item.get('ontology_classes', [])[:8])}] | "
-                f"Score: {item['score']:.2f}\n{item['text']}"
+                f"[PDF-{i}] Source: {escape_xml_delimiters(item['source'])} (Page {item['page']}) | "
+                f"Matched OWL Classes: [{escape_xml_delimiters(', '.join(item.get('ontology_classes', [])[:8]))}] | "
+                f"Score: {item['score']:.2f}\n{escape_xml_delimiters(item['text'])}"
             )
             for i, item in enumerate(retrieval_result["pdf_results"], 1)
         ]
 
         # Prepare sanitized multi-turn history (keep up to last 6 messages)
-        history_msgs: List[Dict[str, str]] = []
+        history_msgs: list[dict[str, str]] = []
         if chat_history:
             for msg in chat_history[-6:]:
                 if msg.get("role") in ("user", "assistant") and msg.get("content"):
                     history_msgs.append({"role": msg["role"], "content": str(msg["content"])})
 
-        def format_user_prompt(o_blocks: List[str], p_blocks: List[str]) -> str:
+        safe_query = escape_xml_delimiters(query)
+
+        def format_user_prompt(o_blocks: list[str], p_blocks: list[str]) -> str:
             owl_str = "\n\n".join(o_blocks) if o_blocks else "No ontology axioms retrieved."
             pdf_str = "\n\n".join(p_blocks) if p_blocks else "No PDF chunks retrieved."
             return (
                 "Answer <user_question> in English using ONLY the facts inside <owl_context> and <pdf_context>.\n\n"
                 f"<owl_context>\n{owl_str}\n</owl_context>\n\n"
                 f"<pdf_context>\n{pdf_str}\n</pdf_context>\n\n"
-                f"<user_question>\n{query}\n</user_question>"
+                f"<user_question>\n{safe_query}\n</user_question>"
             )
 
-        def total_tokens(hist: List[Dict[str, str]], u_prompt: str) -> int:
+        def total_tokens(hist: list[dict[str, str]], u_prompt: str) -> int:
             return (
                 _estimate_tokens(system_prompt)
                 + sum(_estimate_tokens(m["content"]) for m in hist)
@@ -626,13 +642,13 @@ class HybridOntologyRAG:
                 break
             user_prompt = format_user_prompt(owl_blocks, pdf_blocks)
 
-        messages: List[Dict[str, str]] = [{"role": "system", "content": system_prompt}]
+        messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
         messages.extend(history_msgs)
         messages.append({"role": "user", "content": user_prompt})
         return messages
 
     @staticmethod
-    def get_available_ollama_models() -> List[str]:
+    def get_available_ollama_models() -> list[str]:
         """Fetch installed models from the local Ollama instance, ordered with recommended models first."""
         try:
             resp = requests.get(f"{OLLAMA_BASE_URL}/api/tags", timeout=3)
@@ -649,7 +665,7 @@ class HybridOntologyRAG:
 
     @staticmethod
     def stream_ollama_chat(
-        messages: List[Dict[str, str]],
+        messages: list[dict[str, str]],
         model: str = "qwen2.5:7b",
         # Near-zero temperature (0.1) minimizes hallucinations and keeps answers deterministic.
         temperature: float = 0.1,

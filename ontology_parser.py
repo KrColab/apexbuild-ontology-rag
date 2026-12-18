@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 OWL Ontology Parser & Verbalizer for the Construction Company Domain.
 
@@ -8,18 +7,18 @@ numeric facet restrictions, union/intersection equivalent classes, and
 disjointness axioms directly from RDF/XML without heavy external OWL dependencies.
 """
 
-from collections import deque
-from dataclasses import dataclass, field
 import logging
 import os
 import re
-from typing import Dict, List, Optional, Pattern, Set, Tuple
 import xml.etree.ElementTree as ET
+from collections import deque
+from dataclasses import dataclass, field
+from re import Pattern
 
 logger = logging.getLogger(__name__)
 
 # Standard RDF/RDFS/OWL XML namespaces used in Protégé-exported OWL files
-NS: Dict[str, str] = {
+NS: dict[str, str] = {
     "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
     "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
     "owl": "http://www.w3.org/2002/07/owl#",
@@ -28,7 +27,7 @@ NS: Dict[str, str] = {
 
 # Module-level synonym dictionary mapping domain terms/plurals to canonical OWL classes.
 # Precompiled with word boundaries at parse time to avoid substring false positives.
-SYNONYM_MAP: Dict[str, str] = {
+SYNONYM_MAP: dict[str, str] = {
     "company": "ConstructionCompany",
     "firm": "ConstructionCompany",
     "apexbuild": "ConstructionCompany",
@@ -114,7 +113,7 @@ def camel_to_words(name: str) -> str:
     return re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", s1).lower()
 
 
-def _append_unique(target: List[str], value: str) -> None:
+def _append_unique(target: list[str], value: str) -> None:
     """Append value to list while preserving insertion order and preventing duplicates."""
     if value and value not in target:
         target.append(value)
@@ -126,14 +125,14 @@ class OntologyClassInfo:
 
     name: str
     uri: str
-    superclasses: List[str] = field(default_factory=list)
-    subclasses: List[str] = field(default_factory=list)
-    restrictions: List[str] = field(default_factory=list)
-    equivalents: List[str] = field(default_factory=list)
-    disjoints: List[str] = field(default_factory=list)
-    related_terms: Set[str] = field(default_factory=set)
+    superclasses: list[str] = field(default_factory=list)
+    subclasses: list[str] = field(default_factory=list)
+    restrictions: list[str] = field(default_factory=list)
+    equivalents: list[str] = field(default_factory=list)
+    disjoints: list[str] = field(default_factory=list)
+    related_terms: set[str] = field(default_factory=set)
 
-    def to_verbalized_text(self, all_superclasses: Optional[List[str]] = None) -> str:
+    def to_verbalized_text(self, all_superclasses: list[str] | None = None) -> str:
         """Verbalize OWL class axioms into natural-language English statements for RAG indexing."""
         lines = [f"OWL Ontology Class: {self.name} ({camel_to_words(self.name)})"]
         if self.superclasses:
@@ -159,10 +158,10 @@ class OntologyPropertyInfo:
 
     name: str
     prop_type: str  # "ObjectProperty" or "DatatypeProperty"
-    domains: List[str] = field(default_factory=list)
-    ranges: List[str] = field(default_factory=list)
-    sub_properties_of: List[str] = field(default_factory=list)
-    inverse_of: List[str] = field(default_factory=list)
+    domains: list[str] = field(default_factory=list)
+    ranges: list[str] = field(default_factory=list)
+    sub_properties_of: list[str] = field(default_factory=list)
+    inverse_of: list[str] = field(default_factory=list)
 
     def to_verbalized_text(self) -> str:
         """Verbalize OWL property domain, range, and inverse axioms into English text."""
@@ -184,9 +183,9 @@ class ConstructionOntology:
     def __init__(self, owl_path: str) -> None:
         self.owl_path: str = owl_path
         self.owl_filename: str = os.path.basename(owl_path)
-        self.classes: Dict[str, OntologyClassInfo] = {}
-        self.properties: Dict[str, OntologyPropertyInfo] = {}
-        self._entity_patterns: List[Tuple[Pattern[str], str]] = []
+        self.classes: dict[str, OntologyClassInfo] = {}
+        self.properties: dict[str, OntologyPropertyInfo] = {}
+        self._entity_patterns: list[tuple[Pattern[str], str]] = []
         self._parse()
 
     def _parse_datatype_restriction(self, dt_elem: ET.Element) -> str:
@@ -198,7 +197,7 @@ class ConstructionOntology:
             else "integer"
         )
         with_restr = dt_elem.find("owl:withRestrictions", NS)
-        bounds: List[str] = []
+        bounds: list[str] = []
         if with_restr is not None:
             for desc in with_restr.findall("rdf:Description", NS):
                 for child in desc:
@@ -216,9 +215,9 @@ class ConstructionOntology:
             return f"{dt_name}[{' and '.join(bounds)}]"
         return dt_name
 
-    def _parse_restriction(self, restr_elem: ET.Element) -> Tuple[str, Set[str]]:
+    def _parse_restriction(self, restr_elem: ET.Element) -> tuple[str, set[str]]:
         """Return a human-readable restriction string and referenced entity identifiers."""
-        referenced: Set[str] = set()
+        referenced: set[str] = set()
         on_prop_elem = restr_elem.find("owl:onProperty", NS)
         prop_name = (
             local_name(on_prop_elem.attrib.get(f"{{{NS['rdf']}}}resource", ""))
@@ -272,8 +271,8 @@ class ConstructionOntology:
         Using \\b word boundaries prevents false-positive matches on substrings
         (e.g., 'firm' matching 'confirm', 'name' matching 'filename', 'year' matching 'yearly').
         """
-        patterns: List[Tuple[Pattern[str], str]] = []
-        seen_pairs: Set[Tuple[str, str]] = set()
+        patterns: list[tuple[Pattern[str], str]] = []
+        seen_pairs: set[tuple[str, str]] = set()
 
         def register(term: str, target_entity: str) -> None:
             clean_term = term.strip().lower()
@@ -393,7 +392,7 @@ class ConstructionOntology:
 
                 union_elem = inner_cls.find("owl:unionOf", NS)
                 if union_elem is not None:
-                    members: List[str] = []
+                    members: list[str] = []
                     for desc in union_elem.findall("rdf:Description", NS):
                         m_name = local_name(desc.attrib.get(f"{{{NS['rdf']}}}about", ""))
                         if m_name:
@@ -408,7 +407,7 @@ class ConstructionOntology:
 
                 inter_elem = inner_cls.find("owl:intersectionOf", NS)
                 if inter_elem is not None:
-                    parts: List[str] = []
+                    parts: list[str] = []
                     for restr in inter_elem.findall("owl:Restriction", NS):
                         r_text, refs = self._parse_restriction(restr)
                         _append_unique(parts, r_text)
@@ -425,10 +424,10 @@ class ConstructionOntology:
             len(self._entity_patterns),
         )
 
-    def get_transitive_superclasses(self, class_name: str) -> List[str]:
+    def get_transitive_superclasses(self, class_name: str) -> list[str]:
         """Traverse rdfs:subClassOf upwards using O(1) BFS queue to collect all ancestors."""
-        visited: List[str] = []
-        seen: Set[str] = set()
+        visited: list[str] = []
+        seen: set[str] = set()
         queue = deque(
             self.classes.get(class_name, OntologyClassInfo(name=class_name, uri="")).superclasses
         )
@@ -443,10 +442,10 @@ class ConstructionOntology:
                             queue.append(sup)
         return visited
 
-    def get_transitive_subclasses(self, class_name: str) -> List[str]:
+    def get_transitive_subclasses(self, class_name: str) -> list[str]:
         """Traverse rdfs:subClassOf downwards using O(1) BFS queue to collect all descendants."""
-        visited: List[str] = []
-        seen: Set[str] = set()
+        visited: list[str] = []
+        seen: set[str] = set()
         queue = deque(
             self.classes.get(class_name, OntologyClassInfo(name=class_name, uri="")).subclasses
         )
@@ -461,9 +460,9 @@ class ConstructionOntology:
                             queue.append(sub)
         return visited
 
-    def get_all_verbalized_chunks(self) -> List[Dict]:
+    def get_all_verbalized_chunks(self) -> list[dict]:
         """Return self-contained verbalized OWL class and property chunks for RAG indexing."""
-        chunks: List[Dict] = []
+        chunks: list[dict] = []
         for cname, cinfo in sorted(self.classes.items()):
             all_sups = self.get_transitive_superclasses(cname)
             all_subs = self.get_transitive_subclasses(cname)
@@ -472,7 +471,7 @@ class ConstructionOntology:
                 text += f"\n- All Transitive Subclasses: {', '.join(sorted(set(all_subs)))}"
 
             # Materialize inherited restrictions so each class chunk is self-contained for retrieval
-            inherited_restr: List[str] = []
+            inherited_restr: list[str] = []
             for sup in all_sups:
                 if sup in self.classes:
                     for restr in self.classes[sup].restrictions:
@@ -510,11 +509,11 @@ class ConstructionOntology:
             )
         return chunks
 
-    def match_entities_in_text(self, text: str) -> List[str]:
+    def match_entities_in_text(self, text: str) -> list[str]:
         """Detect canonical OWL classes and properties in English text using word boundaries."""
         if not text:
             return []
-        matched: Set[str] = set()
+        matched: set[str] = set()
         for regex, target_entity in self._entity_patterns:
             if regex.search(text):
                 matched.add(target_entity)
@@ -525,7 +524,8 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     owl_file = os.path.join(
         os.path.dirname(os.path.abspath(__file__)),
-        "stavebna_firma_ontology - kópia.owl",
+        "ontology",
+        "construction_company.owl",
     )
     onto = ConstructionOntology(owl_file)
     print(f"Loaded {len(onto.classes)} OWL classes and {len(onto.properties)} OWL properties.")

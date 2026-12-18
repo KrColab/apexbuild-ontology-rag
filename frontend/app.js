@@ -32,7 +32,9 @@
    * Escapes raw HTML first, then formats code blocks, headings, bold, inline code, and lists.
    */
   function renderMarkdown(rawText) {
-    const text = String(rawText ?? "");
+    const text = String(rawText ?? "")
+      .replace(/\r\n/g, "\n")
+      .replace(/\u0000/g, "");
     const codeBlocks = [];
 
     // Extract fenced code blocks before inline formatting
@@ -70,7 +72,7 @@
       if (trimmed.startsWith("\u0000CODEBLOCK_") && trimmed.endsWith("\u0000")) {
         closeLists();
         const idx = Number(trimmed.slice(11, -1));
-        htmlOut.push(codeBlocks[idx] || "");
+        htmlOut.push(Number.isInteger(idx) && idx >= 0 && idx < codeBlocks.length ? codeBlocks[idx] : "");
         continue;
       }
 
@@ -285,7 +287,7 @@
     const data = await resp.json();
     state.ontology = data;
 
-    $("onto-filename").textContent = data.owl_filename || "stavebna_firma_ontology.owl";
+    $("onto-filename").textContent = data.owl_filename || "construction_company.owl";
     const typeSelect = $("onto-type-select");
     typeSelect.options[0].textContent = `Classes (${(data.classes || []).length})`;
     typeSelect.options[1].textContent = `Properties (${(data.properties || []).length})`;
@@ -721,9 +723,12 @@
             const answerText = slotTexts[slot];
             const hasPdfCite = /\.pdf\b/i.test(answerText);
             const hasOwlCite = /`[A-Za-z0-9_]+`/.test(answerText);
+            const genSec = Number(dataObj.gen_sec || 0);
+            const estTokens = Number(dataObj.est_tokens || 0);
+            const tokPerSec = Number(dataObj.tok_per_sec || 0);
             s.footerEl.classList.remove("hidden");
             s.footerEl.innerHTML = `
-              <span>⏱️ ${dataObj.gen_sec}s · ~${dataObj.est_tokens} tok (${dataObj.tok_per_sec} tok/s)</span>
+              <span>⏱️ ${genSec}s · ~${estTokens} tok (${tokPerSec} tok/s)</span>
               <span class="cite-badges">
                 <span class="cite-badge ${hasPdfCite ? "ok" : ""}">${hasPdfCite ? "✓" : "○"} PDF Cite</span>
                 <span class="cite-badge ${hasOwlCite ? "ok" : ""}">${hasOwlCite ? "✓" : "○"} OWL Cite</span>
@@ -785,7 +790,7 @@
   }
 
   async function sendQuery(rawQuery) {
-    const query = rawQuery.trim();
+    const query = rawQuery.trim().slice(0, 2000);
     if (!query || state.isStreaming) return;
 
     $("welcome-screen").classList.add("hidden");
